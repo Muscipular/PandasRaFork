@@ -17,8 +17,7 @@ void SkillSporeExplosion::applyAdditionalEffects(block_list *src, block_list *ta
 void SkillSporeExplosion::calculateSkillRatio(const Damage *wd, const block_list *src, const block_list *target, uint16 skill_lv, int32 &skillratio, int32 mflag) const {
 	const status_change *sc = status_get_sc(src);
 
-	skillratio += -100 + 400 + 200 * skill_lv;
+	const int32 rate = sc && sc->hasSCE(SC_BIONIC_WOODEN_FAIRY) ? 500 : 200;
+	skillratio += -100 + 400 + rate * skill_lv + status_get_status_data(*src)->int_;
 	RE_LVL_DMOD(100);
-	if (sc && sc->getSCE(SC_BIONIC_WOODEN_FAIRY))
-		skillratio *= 2;
 }

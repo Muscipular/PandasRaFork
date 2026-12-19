@@ -1857,8 +1857,8 @@ int64 battle_calc_damage(block_list *src,block_list *bl,struct Damage *d,int64 d
 				damage /= 4; //75% reduction
 		}
 
-		if (tsc->getSCE(SC_SPORE_EXPLOSION) && (flag & BF_LONG) == BF_LONG)
-			damage += damage * (status_get_class(bl) == CLASS_BOSS ? 5 : 10) / 100;
+		if (tsc->hasSCE(SC_SPORE_EXPLOSION) && (flag & (BF_LONG | BF_WEAPON | BF_MAGIC)) == (BF_LONG | BF_WEAPON))
+			damage += damage * (status_get_class_(bl) == CLASS_BOSS ? 5 : 10) / 100;
 
 		if(tsc->getSCE(SC_ARMORCHANGE)) {
 			//On official servers, SC_ARMORCHANGE does not change DEF/MDEF but rather increases/decreases the damage

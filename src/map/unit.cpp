@@ -4156,6 +4156,18 @@ int32 unit_free(block_list *bl, clr_type clrtype)
 		case BL_MOB: {
 			mob_data *md = (mob_data*)bl;
 
+			// 召唤物可在同一主人重新召唤后才释放，只解除与本实例绑定的增益。
+			if (md->master_id && (md->special_state.ai == AI_BIONIC || md->special_state.ai == AI_ABR)) {
+				if (auto* master = map_id2bl(md->master_id)) {
+					if (auto* master_sc = status_get_sc(master)) {
+						for (auto type : { SC_BIONIC_WOODENWARRIOR, SC_BIONIC_WOODEN_FAIRY, SC_ABR_BATTLE_WARIOR }) {
+							if (auto* effect = master_sc->getSCE(type); effect && effect->val2 == md->id)
+								status_change_end(master, type);
+						}
+					}
+				}
+			}
+
 			mob_free_dynamic_viewdata( md );
 
 			if( md->spawn_timer != INVALID_TIMER ) {
