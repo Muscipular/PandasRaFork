@@ -903,6 +903,10 @@ struct Battle_Config
 #ifdef Pandas_BattleConfig_Mob_SetUnitData_Persistence
 	int32 mob_setunitdata_persistence; // 是否高优先级持久化保存 setunitdata 对魔物的设置
 #endif // Pandas_BattleConfig_Mob_SetUnitData_Persistence
+
+#ifdef Pandas_BattleConfig_Identify_Event_Mode
+	int32 identify_event_mode; // 0 为 Pandas 模式, 1 为 rAthena 模式
+#endif // Pandas_BattleConfig_Identify_Event_Mode
 	// PYHELP - BATTLECONFIG - INSERT POINT - <Section 2>
 
 #include <custom/battle_config_struct.inc>

@@ -573,6 +573,9 @@
 // 此选项用于高优先级持久化保存 setunitdata 对魔物的设置
 #define Pandas_BattleConfig_Mob_SetUnitData_Persistence
 
+// 通过 identify_event_mode 选择鉴定事件的触发规则
+#define Pandas_BattleConfig_Identify_Event_Mode
+
 	// PYHELP - BATTLECONFIG - INSERT POINT - <Section 1>
 #endif // Pandas_BattleConfigure
 

@@ -9248,6 +9248,10 @@ static const struct _battle_data {
 	{ "cashmount_useitem_limit",            &battle_config.cashmount_useitem_limit,         64,     0,      511,            },
 #endif // Pandas_BattleConfig_CashMounting_UseitemLimit
 
+#ifdef Pandas_BattleConfig_Identify_Event_Mode
+	{ "identify_event_mode",                &battle_config.identify_event_mode,             0,      0,      1,              },
+#endif // Pandas_BattleConfig_Identify_Event_Mode
+
 	// PYHELP - BATTLECONFIG - INSERT POINT - <Section 3>
 #include <custom/battle_config_init.inc>
 };

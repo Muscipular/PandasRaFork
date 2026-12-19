@@ -10937,8 +10937,13 @@ void skill_identify(map_session_data *sd, int32 idx)
 		}
 	}
 	clif_item_identified( *sd, idx, failure );
-	
+
+#ifdef Pandas_BattleConfig_Identify_Event_Mode
+	// Pandas 模式下, 过滤器提前完成鉴定后放行原流程也会触发事件.
+	if (!failure || battle_config.identify_event_mode == 0) {
+#else
 	if(!failure) {
+#endif // Pandas_BattleConfig_Identify_Event_Mode
 		pc_setreg(sd, add_str("@identify_idx"), idx);
 		npc_script_event( *sd, NPCE_IDENTIFY );
 	}
