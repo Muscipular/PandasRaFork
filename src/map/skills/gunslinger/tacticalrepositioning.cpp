@@ -31,10 +31,14 @@ void SkillTacticalRepositioning::castendPos2(block_list* src, int32 x, int32 y, 
 
 	clif_skill_poseffect(*src, getSkillId(), skill_lv, x, y, tick);
 
-	// Consume one aim count (SC_INTENSIVE_AIM keeps its own counter in val4).
-	int32 left = sc->getSCE(SC_INTENSIVE_AIM_COUNT)->val1 - 1;
+	// OnTouch scripts at the destination can end either status.
+	auto* aim = sc->getSCE(SC_INTENSIVE_AIM);
+	auto* count = sc->getSCE(SC_INTENSIVE_AIM_COUNT);
+	if (aim == nullptr || count == nullptr || count->val1 <= 0)
+		return;
 
-	sc->getSCE(SC_INTENSIVE_AIM)->val4 = std::max(0, left);
+	int32 left = count->val1 - 1;
+	aim->val4 = left;
 	// The generic overlap rule rejects a smaller val1. Remove the old count first.
 	status_change_end(src, SC_INTENSIVE_AIM_COUNT);
 	if (left > 0)
