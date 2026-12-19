@@ -7630,6 +7630,7 @@ enum e_setpos pc_setpos(map_session_data* sd, uint16 mapindex, int32 x, int32 y,
 		npc_script_event( *sd, NPCE_LOGOUT );
 
 		//remove from map, THEN change x/y coordinates
+		status_change_end(sd, SC_CRESCIVEBOLT);
 		unit_remove_map_pc(sd,clrtype);
 		sd->mapindex = mapindex;
 		sd->x=x;
@@ -7678,6 +7679,9 @@ enum e_setpos pc_setpos(map_session_data* sd, uint16 mapindex, int32 x, int32 y,
 		clif_displaymessage(sd->fd, msg_txt(sd, 204)); // "You can't open a shop on this cell."
 		buyingstore_close(sd);
 	}
+
+	if (sd->m != m || sd->x != x || sd->y != y)
+		status_change_end(sd, SC_CRESCIVEBOLT);
 
 	if(sd->prev != nullptr){
 		unit_remove_map_pc(sd,clrtype);

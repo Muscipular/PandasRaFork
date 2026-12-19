@@ -7891,6 +7891,7 @@ Body:
     Icon: EFST_CALAMITYGALE
     DurationLookup: WH_CALAMITYGALE
     Flags:
+      NoDispell: true
       BlEffect: true
       DisplayPc: true
   - Status: Mediale

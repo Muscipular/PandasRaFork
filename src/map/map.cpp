@@ -677,6 +677,9 @@ int32 map_moveblock(block_list *bl, int32 x1, int32 y1, t_tick tick)
 
 	if (bl->type&BL_CHAR) {
 
+		if ((x0 != x1 || y0 != y1) && sc && sc->hasSCE(SC_CRESCIVEBOLT))
+			status_change_end(bl, SC_CRESCIVEBOLT);
+
 		skill_unit_move(bl,tick,3);
 
 		if( bl->type == BL_PC && ((TBL_PC*)bl)->shadowform_id ) {//Shadow Form Target Moving

@@ -45995,7 +45995,8 @@ Body:
       AllowOnWarg: true
     Range: 11
     Hit: Multi_Hit
-    HitCount: -3
+    HitCount: 3
+    Element: Weapon
     CastTime: 500
     FixedCastTime: 1000
     AfterCastActDelay: 500

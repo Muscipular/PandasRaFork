@@ -17,7 +17,7 @@ void SkillCresciveBolt::calculateSkillRatio(const Damage *wd, const block_list *
 	const status_change *sc = status_get_sc(src);
 
 	skillratio += -100 + 500 + 1300 * skill_lv;
-	skillratio += 5 * sstatus->con;
+	skillratio += 10 * sstatus->con;
 	RE_LVL_DMOD(100);
 	if (sc) {
 		if (sc->getSCE(SC_CRESCIVEBOLT))

@@ -2322,8 +2322,6 @@ int16 skill_blown(block_list* src, block_list* target, char count, int8 dir, enu
 			status_change_end(target, SC_SU_STOOP);
 		if (tsc->getSCE(SC_ROLLINGCUTTER))
 			status_change_end(target, SC_ROLLINGCUTTER);
-		if (tsc->getSCE(SC_CRESCIVEBOLT))
-			status_change_end(target, SC_CRESCIVEBOLT);
 		if( tsc->getSCE( SC_KI_SUL_RAMPAGE ) != nullptr )
 			status_change_end(target, SC_KI_SUL_RAMPAGE);
 		if (tsc->getSCE(SC_SV_ROOTTWIST)) // Shouldn't move.
@@ -6414,7 +6412,7 @@ std::shared_ptr<s_skill_unit_group> skill_unitsetting(block_list *src, uint16 sk
 	case WH_SOLIDTRAP:
 	case WH_SWIFTTRAP:
 	case WH_FLAMETRAP:
-		limit += 3000 * (sd ? pc_checkskill(sd, WH_ADVANCED_TRAP) : 5);
+		limit += 1000 * (sd ? pc_checkskill(sd, WH_ADVANCED_TRAP) : 5);
 		break;
 		
 	case NW_GRENADES_DROPPING:
@@ -10195,7 +10193,7 @@ struct s_skill_condition skill_get_requirement(map_session_data* sd, uint16 skil
 #endif
 		if (sc->getSCE(SC_GLOOMYDAY))
 			req.sp += req.sp * (skill_lv * 10) / 100;
-		if (sc->getSCE(SC_CRESCIVEBOLT))
+		if (skill_id == WH_CRESCIVE_BOLT && sc->getSCE(SC_CRESCIVEBOLT))
 			req.sp += req.sp * (20 * sc->getSCE(SC_CRESCIVEBOLT)->val1) / 100;
 	}
 

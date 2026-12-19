@@ -19,8 +19,7 @@ void SkillWildWalk::calculateSkillRatio(const Damage *wd, const block_list *src,
 	skillratio += -100 + 1800 + 2800 * skill_lv;
 	// !TODO: unknown con and WH_NATUREFRIENDLY/HT_STEELCROW skills ratio
 	skillratio += 5 * sstatus->con;
-	skillratio += skillratio * pc_checkskill(sd, WH_NATUREFRIENDLY) / 10;
-	skillratio += skillratio * pc_checkskill(sd, HT_STEELCROW) / 10;
+	skillratio += 30 * (pc_checkskill(sd, WH_NATUREFRIENDLY) + pc_checkskill(sd, HT_STEELCROW));
 	RE_LVL_DMOD(100);
 }
 
