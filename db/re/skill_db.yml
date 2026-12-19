@@ -46106,7 +46106,7 @@ Body:
     Element: Weapon
     GiveAp: 2
     AfterCastActDelay: 300
-    Cooldown: 700
+    Cooldown: 500
     Requires:
       SpCost:
         - Level: 1
@@ -46164,8 +46164,8 @@ Body:
     SplashArea: 4
     GiveAp: 3
     CastTime: 1000
-    AfterCastActDelay: 700
-    Cooldown: 1000
+    AfterCastActDelay: 500
+    Cooldown: 700
     FixedCastTime: 500
     Requires:
       SpCost:
@@ -46185,7 +46185,7 @@ Body:
     TargetType: Attack
     DamageFlags:
       Critical: true
-    Range: 7
+    Range: 9
     Hit: Multi_Hit
     HitCount: 2
     Element: Weapon
@@ -46293,14 +46293,14 @@ Body:
     SplashArea: 4
     Knockback: 7
     CastTime: 1000
-    AfterCastActDelay: 1000
+    AfterCastActDelay: 500
     Cooldown:
       - Level: 1
         Time: 5000
       - Level: 2
         Time: 3500
       - Level: 3
-        Time: 2000
+        Time: 1500
     FixedCastTime: 1000
     Requires:
       SpCost:
@@ -46978,7 +46978,7 @@ Body:
     DamageFlags:
       NoDamage: true
     Range: 9
-    AfterCastActDelay: 1200
+    AfterCastActDelay: 700
     Cooldown: 300
     Requires:
       SpCost: 30
@@ -46992,8 +46992,8 @@ Body:
     Hit: Single
     HitCount: 1
     Element: Weapon
-    AfterCastActDelay: 500
-    Cooldown: 700
+    AfterCastActDelay: 350
+    Cooldown: 500
     Requires:
       SpCost:
         - Level: 1
@@ -47006,7 +47006,7 @@ Body:
           Amount: 75
         - Level: 5
           Amount: 85
-      ApCost: 10
+      ApCost: 7
       Status:
         Sky_Enchant: true
   - Id: 6636
@@ -47019,8 +47019,8 @@ Body:
     Hit: Single
     HitCount: 1
     Element: Weapon
-    AfterCastActDelay: 500
-    Cooldown: 700
+    AfterCastActDelay: 350
+    Cooldown: 500
     Requires:
       SpCost:
         - Level: 1
@@ -47033,7 +47033,7 @@ Body:
           Amount: 75
         - Level: 5
           Amount: 85
-      ApCost: 10
+      ApCost: 7
       Status:
         Sky_Enchant: true
   - Id: 6637
