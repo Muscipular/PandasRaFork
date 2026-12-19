@@ -9996,3 +9996,20 @@ Body:
       bonus bCritAtkRate, 10 * .@val1;
       bonus bShortAtkRate, 30 * .@val1;
       bonus bLongAtkRate, 30 * .@val1;
+  - Status: Seventh_Kick_Skillorb
+    Icon: EFST_SEVENTH_KICK_SKILLORB
+    Flags:
+      SendVal1: true
+      DisplayPc: true
+      NoDispell: true
+      NoBanishingBuster: true
+      NoClearance: true
+      NoSave: true
+  - Status: Seventh_Kick_Max
+    Icon: EFST_SEVENTH_KICK_MAX
+    Flags:
+      DisplayPc: true
+      NoDispell: true
+      NoBanishingBuster: true
+      NoClearance: true
+      NoSave: true
