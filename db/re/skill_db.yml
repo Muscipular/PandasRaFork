@@ -38155,8 +38155,8 @@ Body:
     TargetType: Attack
     DamageFlags:
       IgnoreFlee: true
-    Hit: Single
-    HitCount: 1
+    Hit: Multi_Hit
+    HitCount: -3
     Element: Water
     Requires:
       SpCost: 1
@@ -38168,8 +38168,8 @@ Body:
     TargetType: Attack
     DamageFlags:
       IgnoreFlee: true
-    Hit: Single
-    HitCount: 1
+    Hit: Multi_Hit
+    HitCount: -3
     Element: Earth
     Requires:
       SpCost: 1
@@ -38181,8 +38181,8 @@ Body:
     TargetType: Attack
     DamageFlags:
       IgnoreFlee: true
-    Hit: Single
-    HitCount: 1
+    Hit: Multi_Hit
+    HitCount: -3
     Element: Wind
     Requires:
       SpCost: 1
@@ -38194,8 +38194,8 @@ Body:
     TargetType: Attack
     DamageFlags:
       IgnoreFlee: true
-    Hit: Single
-    HitCount: 1
+    Hit: Multi_Hit
+    HitCount: -3
     Element: Fire
     Requires:
       SpCost: 1
@@ -39313,7 +39313,7 @@ Body:
           Amount: 1
     Unit:
       Id: Acidified_Zone_Water
-      Interval: 500
+      Interval: 1000
       Target: Enemy
       Flag:
         NoOverlap: true
@@ -39384,7 +39384,7 @@ Body:
           Amount: 1
     Unit:
       Id: Acidified_Zone_Ground
-      Interval: 500
+      Interval: 1000
       Target: Enemy
       Flag:
         NoOverlap: true
@@ -39455,7 +39455,7 @@ Body:
           Amount: 1
     Unit:
       Id: Acidified_Zone_Wind
-      Interval: 500
+      Interval: 1000
       Target: Enemy
       Flag:
         NoOverlap: true
@@ -39526,7 +39526,7 @@ Body:
           Amount: 1
     Unit:
       Id: Acidified_Zone_Fire
-      Interval: 500
+      Interval: 1000
       Target: Enemy
       Flag:
         NoOverlap: true

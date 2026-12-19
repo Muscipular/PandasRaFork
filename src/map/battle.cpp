@@ -336,6 +336,13 @@ int32 battle_damage(block_list *src, block_list *target, int64 damage, int16 div
 		dmg_change = status_damage(src, target, damage, 0, delay, 16, skill_id); // Coma attack
 	else if (dmg_lv > ATK_BLOCK)
 		dmg_change = status_fix_damage(src, target, damage, delay, skill_id);
+	// 直击实际扣血后按玩家逐个判定。直接放置地面单元，避免再次扣除酸瓶。
+	if (dmg_change > 0 && src && target->type == BL_PC && src->m == target->m &&
+		(skill_id == BO_ACIDIFIED_ZONE_WATER || skill_id == BO_ACIDIFIED_ZONE_GROUND ||
+		 skill_id == BO_ACIDIFIED_ZONE_WIND || skill_id == BO_ACIDIFIED_ZONE_FIRE) &&
+		rnd_chance(skill_lv, 100))
+		skill_unitsetting(src, skill_id, skill_lv, target->x, target->y, 0);
+
 	if (attack_type && !status_isdead(*target) && additional_effects)
 		skill_additional_effect(src, target, skill_id, skill_lv, attack_type, dmg_lv, tick);
 	if (dmg_lv > ATK_BLOCK && attack_type && additional_effects)
