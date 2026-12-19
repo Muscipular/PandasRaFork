@@ -4537,6 +4537,9 @@ int32 status_calc_pc_sub(map_session_data* sd, uint8 opt)
 	base_status->eatk = sd->bonus.eatk;
 #endif
 
+	if ((skill = pc_checkskill(sd, KR_EARTH_BUD)) > 0)
+		sd->hprate += skill * 2;
+
 // ----- HP MAX CALCULATION -----
 	base_status->max_hp = sd->status.max_hp = status_calc_maxhp_pc( *sd, base_status->vit );
 

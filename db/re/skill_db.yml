@@ -46106,6 +46106,11 @@ Body:
         Area: 3
       - Level: 5
         Area: 3
+  - Id: 6571
+    Name: KR_EARTH_BUD
+    Description: Earth Bud
+    MaxLevel: 5
+    Range: 1
   - Id: 6608
     Name: DK_SERVANT_W_CLEAVE
     Description: "Servant Weapon - Cleave"
