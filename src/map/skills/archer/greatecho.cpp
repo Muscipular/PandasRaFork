@@ -27,24 +27,28 @@ void SkillGreatEcho::calculateSkillRatio(const Damage *wd, const block_list *src
 }
 
 void SkillGreatEcho::castendPos2(block_list* src, int32 x, int32 y, uint16 skill_lv, t_tick tick, int32& flag) const {
-	// 仅在施放完成时选择搭档，整次范围攻击共享同一结果。
-	int32 partners[MAX_PARTY] = {};
-	int32 count = 0;
-	int32 attack_flag = flag | BCT_ENEMY | 1;
+	int32 attack_flag = (flag & ~SKILL_ALTDMG_FLAG) | BCT_ENEMY | 1;
 	if (auto* sd = BL_CAST(BL_PC, src)) {
 		if (!battle_config.player_skill_partner_check || pc_has_permission(sd, PC_PERM_SKILL_UNCONDITIONAL)) {
 			attack_flag |= SKILL_ALTDMG_FLAG;
 		} else {
+			int32 partners[MAX_PARTY] = {};
+			int32 count = 0;
 			map_foreachinallrange(skill_check_condition_char_sub, sd, 9, BL_PC, src, &count, partners, getSkillId());
-			if (count > 0)
-				attack_flag |= SKILL_ALTDMG_FLAG;
+
+			// 施放完成后只扣一名搭档的 SP，所有目标共享本次扣费结果。
+			const int32 cost = skill_get_sp(getSkillId(), skill_lv) / 2;
+			for (int32 i = 0; i < count; ++i) {
+				auto* partner = map_id2sd(partners[i]);
+				if (partner && status_charge(partner, 0, cost) == cost) {
+					attack_flag |= SKILL_ALTDMG_FLAG;
+					break;
+				}
+			}
 		}
 	}
 
-	int32 i = skill_get_splash(getSkillId(),skill_lv);
-	map_foreachinarea(skill_area_sub,src->m,x-i,y-i,x+i,y+i,BL_CHAR,src,getSkillId(),skill_lv,tick,attack_flag,skill_castend_damage_id);
-	if (count > 0) {
-		if (auto* partner = map_id2sd(partners[0]))
-			status_charge(partner, 0, skill_get_sp(getSkillId(), skill_lv) / 2);
-	}
+	const int32 splash = skill_get_splash(getSkillId(), skill_lv);
+	map_foreachinarea(skill_area_sub, src->m, x - splash, y - splash, x + splash, y + splash, BL_CHAR,
+		src, getSkillId(), skill_lv, tick, attack_flag, skill_castend_damage_id);
 }
