@@ -10042,6 +10042,15 @@ void skill_consume_requirement(map_session_data *sd, uint16 skill_id, uint16 ski
 	}
 }
 
+// The skill checks the gemstone, but the production recipe consumes it.
+static bool skill_ancilla_waives_gemstone(const map_session_data& sd, uint16 skill_id, t_itemid item_id) {
+#ifdef RENEWAL
+	return skill_id == AB_ANCILLA && item_id == ITEMID_BLUE_GEMSTONE && sd.sc.hasSCE(SC_ANCILLA);
+#else
+	return false;
+#endif
+}
+
 /**
  * Get skill requirements and return the value after some additional/reduction condition (such item bonus and status change)
  * @param sd Player's that will be checked
@@ -10245,6 +10254,10 @@ struct s_skill_condition skill_get_requirement(map_session_data* sd, uint16 skil
 								continue;
 							break;
 #endif
+						case AB_ANCILLA:
+							if (skill_ancilla_waives_gemstone(*sd, skill_id, skill->require.itemid[i]))
+								continue;
+							break;
 						case AB_ADORAMUS:
 							if( itemdb_group.item_exists(IG_GEMSTONE, skill->require.itemid[i]) && (sd->special_state.no_gemstone == 2 || skill_check_pc_partner(sd,skill_id,&skill_lv, 1, 2)) )
 								continue;
@@ -13256,6 +13269,8 @@ int16 skill_can_produce_mix(map_session_data *sd, t_itemid nameid, int32 trigger
 
 		if (!(nameid_produce = skill_produce_db[i].mat_id[j]))
 			continue;
+		if (skill_ancilla_waives_gemstone(*sd, skill_produce_db[i].req_skill, nameid_produce))
+			continue;
 		if (skill_produce_db[i].mat_amount[j] == 0) {
 			if (pc_search_inventory(sd,nameid_produce) < 0)
 				return 0;
@@ -13359,6 +13374,8 @@ bool skill_produce_mix(map_session_data *sd, uint16 skill_id, t_itemid nameid, i
 		t_itemid id = skill_produce_db[idx].mat_id[i];
 
 		if (!item_db.exists(id))
+			continue;
+		if (skill_ancilla_waives_gemstone(*sd, skill_id, id))
 			continue;
 		num++;
 		x = (skill_id == RK_RUNEMASTERY ? 1 : qty) * skill_produce_db[idx].mat_amount[i];

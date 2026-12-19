@@ -20820,7 +20820,6 @@ Body:
     CastTime: 1000
     AfterCastActDelay: 1000
     Requires:
-      SpCost: 30
       SpRateCost: -10
       ItemCost:
         - Item: Blue_Gemstone
