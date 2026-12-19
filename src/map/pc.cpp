@@ -2629,6 +2629,12 @@ static bool pc_grant_allskills(map_session_data *sd, bool addlv) {
 			case LG_OVERBRAND_PLUSATK:
 			case WM_SEVERE_RAINSTORM_MELEE:
 			case RL_R_TRIP_PLUSATK:
+			case EM_BURNING_FLAME:
+			case EM_FROZEN_HAIL:
+			case EM_STORM_RISE:
+			case EM_TERRA_BURST:
+			case EM_VENOM_BOMBARD:
+			case SKE_SEVENTH_KICK_S:
 			case SG_DEVIL:
 			case MO_TRIPLEATTACK:
 			case RG_SNATCHER:
