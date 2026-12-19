@@ -7746,6 +7746,16 @@ void clif_bank_open( map_session_data& sd ){
 #endif
 }
 
+#if PACKETVER >= 20130717
+static void clif_bank_map_restriction( map_session_data* sd ){
+#ifdef Pandas_MapFlag_NoBank
+	clif_messagecolor(sd, color_table[COLOR_RED], msg_txt(sd, 831), false, SELF);
+#else
+	clif_displaymessage( sd->fd, msg_txt( sd, 831 ) ); // You cannot use the Bank on this map.
+#endif // Pandas_MapFlag_NoBank
+}
+#endif
+
 /*
  * Request to Open the banking system
  * 09B6 <aid>L (CZ_REQ_OPEN_BANKING)
@@ -7762,7 +7772,7 @@ void clif_parse_BankOpen(int32 fd, map_session_data* sd) {
 		return;
 	}
 	if( map_getmapflag( sd->m, MF_NOBANK ) ){
-		clif_displaymessage( sd->fd, msg_txt( sd, 831 ) ); // You cannot use the Bank on this map.
+		clif_bank_map_restriction( sd );
 		return;
 	}
 	else {
@@ -7840,7 +7850,7 @@ void clif_parse_BankCheck(int32 fd, map_session_data* sd) {
 		return;
 	}
 	if( map_getmapflag( sd->m, MF_NOBANK ) ){
-		clif_displaymessage( sd->fd, msg_txt( sd, 831 ) ); // You cannot use the Bank on this map.
+		clif_bank_map_restriction( sd );
 		return;
 	}
 	else {
@@ -7882,7 +7892,7 @@ void clif_parse_BankDeposit(int32 fd, map_session_data* sd) {
 		return;
 	}
 	if( map_getmapflag( sd->m, MF_NOBANK ) ){
-		clif_displaymessage( sd->fd, msg_txt( sd, 831 ) ); // You cannot use the Bank on this map.
+		clif_bank_map_restriction( sd );
 		return;
 	}
 	else {
@@ -7925,7 +7935,7 @@ void clif_parse_BankWithdraw(int32 fd, map_session_data* sd) {
 		return;
 	}
 	if( map_getmapflag( sd->m, MF_NOBANK ) ){
-		clif_displaymessage( sd->fd, msg_txt( sd, 831 ) ); // You cannot use the Bank on this map.
+		clif_bank_map_restriction( sd );
 		return;
 	}
 	else {
