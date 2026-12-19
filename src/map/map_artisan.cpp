@@ -11,43 +11,36 @@
 using namespace rathena;
 
 // Method:      hasCatchPet
-// Description: 判断脚本是否拥有宠物捕捉指令, 并提取它支持捕捉的宠物编号
+// Description: 提取 pet 的诱饵道具编号或 mpet 的魔物编号列表
 // Parameter:   const std::string& script
+// Parameter:   uint32& lure_id 默认使用当前道具编号
 // Parameter:   std::vector<uint32> & pet_mobid
 // Returns:     bool
 // Author:      Sola丶小克(CairoLee)  2019/10/13 15:59
-bool hasCatchPet(const std::string& script, std::vector<uint32>& pet_mobid) {
+bool hasCatchPet(const std::string& script, uint32& lure_id, std::vector<uint32>& pet_mobid) {
 	pet_mobid.clear();
-	static const std::vector<std::string> valid_cmds = { "multicatchpet", "catchpet", "mpet", "pet" };
-	static const std::string patterns = R"(.*?((multicatchpet|catchpet|mpet|pet)(\s{1,}|\()(\(|)(.*?)(|\))(\s*|);))";
-
-	if (!strContain(valid_cmds, script))
+	if (!strContain("pet", script))
 		return false;
 
 	try {
-		std::regex re(patterns, std::regex::icase);
+		static const std::regex pattern(R"(\b(multicatchpet|catchpet|mpet|pet)\b\s*\(?([\d,\s]*)\)?\s*;)", std::regex::icase);
 		std::smatch match_result;
-		if (!std::regex_search(script, match_result, re))
-			return false;
-		if (match_result.size() != 8)
+		if (!std::regex_search(script, match_result, pattern))
 			return false;
 
-		std::string cmd = util::tolower_copy(match_result[2].str());
-		std::string params = util::trim_copy(match_result[5].str());
-		if (!params.length())
-			return false;
-
-		std::vector<std::string> explode = strExplode(params, ',');
-		if (cmd == "multicatchpet" || cmd == "mpet") {
-			for (const std::string& it : explode) {
-				pet_mobid.push_back(std::stoi(util::trim_copy(it)));
-			}
+		std::string cmd = util::tolower_copy(match_result[1].str());
+		std::string params = util::trim_copy(match_result[2].str());
+		if (cmd == "pet" || cmd == "catchpet") {
+			if (!params.empty())
+				lure_id = static_cast<uint32>(std::stoul(params.substr(0, params.find(','))));
+			return true;
 		}
-		else {
-			for (const std::string& it : explode) {
-				pet_mobid.push_back(std::stoi(util::trim_copy(it)));
-				break;
-			}
+		if (params.empty())
+			return false;
+
+		lure_id = 0;
+		for (const std::string& it : strExplode(params, ',')) {
+			pet_mobid.push_back(std::stoi(util::trim_copy(it)));
 		}
 
 		std::sort(pet_mobid.begin(), pet_mobid.end());

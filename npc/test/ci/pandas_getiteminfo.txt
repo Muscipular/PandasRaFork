@@ -1,0 +1,17 @@
+-	script	getiteminfo#ci	-1,{
+OnInit:
+	AssertEquals(0, getiteminfo(501, -3), "普通物品使用时消耗");
+	AssertEquals(0, getiteminfo(501, -4), "普通物品作为技能材料时消耗");
+	AssertEquals(0, getiteminfo(501, -5), "非捕捉道具");
+	AssertEquals(1, getiteminfo(619, -5), "捕捉道具省略输出数组");
+	AssertEquals(1, getiteminfo("Unripe_Apple", -5, .@targets), "捕捉道具按名称查询");
+	AssertEquals(1002, .@targets[0], "从宠物数据库取得捕捉目标");
+	if (getiteminfo(101331, ITEMINFO_ID) == 101331) {
+		AssertEquals(1, getiteminfo(101331, -5, .@targets), "忽略脚本开头注释中的旧捕捉指令");
+		AssertEquals(1005, .@targets[0], "水果陷阱的捕捉目标");
+	}
+	AssertEquals(0, getiteminfo(501, -6), "使用脚本没有调用 callfunc");
+	AssertEquals(1, getiteminfo(12211, -6), "使用脚本调用 callfunc");
+	AssertEquals(-1, getiteminfo(0, -5), "无效物品编号");
+	end;
+}

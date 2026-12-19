@@ -79,21 +79,18 @@ inline static void item_script_process(std::shared_ptr<item_data> item, e_script
 	}
 #endif // Pandas_Struct_Item_Data_Script_Plaintext
 
+	if (script_type != SCRIPT_TYPE_USED)
+		return;
+
+	// 跳过脚本开头的注释，避免把注释中的旧指令识别为当前行为。
+	script.erase(0, skip_space(script.c_str()) - script.c_str());
 #ifdef Pandas_Struct_Item_Data_Taming_Mobid
-	// 判断该道具的脚本是否调用了 pet 或 mpet 指令 [Sola丶小克]
-	// 若确实有相关的调用, 则记录下此道具支持捕捉的魔物编号
-	if (script_type == SCRIPT_TYPE_USED && !script.empty()) {
-		if (!hasCatchPet(script, item->pandas.taming_mobid)) {
-			item->pandas.taming_mobid.clear();
-		}
-	}
+	t_itemid lure_id = item->nameid;
+	item->pandas.taming_lure_id = hasCatchPet(script, lure_id, item->pandas.taming_mobid) ? lure_id : 0;
 #endif // Pandas_Struct_Item_Data_Taming_Mobid
 
 #ifdef Pandas_Struct_Item_Data_Has_CallFunc
-	// 判断该道具的脚本是不是有 callfunc "xxxx"; 若有则记录一下 [Sola丶小克]
-	if (script_type == SCRIPT_TYPE_USED && !script.empty()) {
-		item->pandas.has_callfunc = hasCallfunc(script);
-	}
+	item->pandas.has_callfunc = hasCallfunc(script);
 #endif // Pandas_Struct_Item_Data_Has_CallFunc
 };
 

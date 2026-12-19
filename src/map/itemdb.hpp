@@ -3544,8 +3544,8 @@ struct item_data
 		} script_plaintext;
 #endif // Pandas_Struct_Item_Data_Script_Plaintext
 #ifdef Pandas_Struct_Item_Data_Taming_Mobid
-		// 使 item_data 可记录当前物品可捕捉的魔物编号 [Sola丶小克]
-		// 若 vector 为空则表示这不是宠物捕捉道具, 若非空则记录此道具支持捕捉的魔物编号
+		// pet 指定诱饵道具，mpet 直接指定可捕捉的魔物编号。
+		t_itemid taming_lure_id = 0;
 		std::vector<uint32> taming_mobid;
 #endif // Pandas_Struct_Item_Data_Taming_Mobid
 #ifdef Pandas_Struct_Item_Data_Has_CallFunc

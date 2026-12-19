@@ -6954,7 +6954,7 @@ int32 pc_useitem(map_session_data *sd,int32 n)
 
 	if ((pet_db_search(id->nameid, PET_CATCH) != nullptr
 #ifdef Pandas_MapFlag_NoCapture
-		|| id->pandas.taming_mobid.size()
+		|| id->pandas.taming_lure_id != 0 || !id->pandas.taming_mobid.empty()
 #endif // Pandas_MapFlag_NoCapture
 		) && map_getmapflag(sd->m, MF_NOPETCAPTURE)) {
 		clif_displaymessage(sd->fd, msg_txt(sd, 669)); // You can't catch any pet on this map.

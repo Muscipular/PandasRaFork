@@ -70,6 +70,9 @@
 #include "instance.hpp"
 #include "intif.hpp"
 #include "itemdb.hpp"
+#ifdef Pandas_Item_Properties
+#include "itemprops.hpp"
+#endif // Pandas_Item_Properties
 #include "log.hpp"
 #include "mail.hpp"
 #include "map.hpp"
@@ -16055,6 +16058,59 @@ BUILDIN_FUNC(getiteminfo)
 			script_pushint(st, trade_mask);
 			break;
 		}
+#ifdef Pandas_Item_Properties
+		case -3: script_pushint(st, ITEM_PROPERTIES_HASFLAG(i_data, special_mask, ITEM_PRO_AVOID_CONSUME_FOR_USE)); break;
+		case -4: script_pushint(st, ITEM_PROPERTIES_HASFLAG(i_data, special_mask, ITEM_PRO_AVOID_CONSUME_FOR_SKILL)); break;
+#else
+		case -3:
+		case -4: script_pushint(st, 0); break;
+#endif // Pandas_Item_Properties
+#ifdef Pandas_Struct_Item_Data_Taming_Mobid
+		case -5: {
+			auto mob_ids = i_data->pandas.taming_mobid;
+			// pet 通过当前宠物数据库的 TameItem 关联捕捉目标。
+			if (i_data->pandas.taming_lure_id != 0) {
+				for (const auto& entry : pet_db) {
+					if (entry.second->itemID == i_data->pandas.taming_lure_id)
+						mob_ids.push_back(entry.second->class_);
+				}
+				std::sort(mob_ids.begin(), mob_ids.end());
+			}
+
+			if (!mob_ids.empty() && script_hasdata(st, 4)) {
+				script_data* data = script_getdata(st, 4);
+				if (!data_isreference(data)) {
+					ShowError("buildin_getiteminfo: Please give a variable to store values in.\n");
+					return SCRIPT_CMD_FAILURE;
+				}
+
+				const char* name = reference_getname(data);
+				if (is_string_variable(name)) {
+					ShowError("buildin_getiteminfo: The array %s is not integer type.\n", name);
+					return SCRIPT_CMD_FAILURE;
+				}
+
+				map_session_data* sd = nullptr;
+				if (not_server_variable(*name) && !script_rid2sd(sd)) {
+					ShowError("buildin_getiteminfo: Cannot use a player variable '%s' if no player is attached.\n", name);
+					return SCRIPT_CMD_FAILURE;
+				}
+
+				int32 index = 0;
+				for (uint32 mob_id : mob_ids)
+					setd_sub_num(st, sd, name, index++, mob_id, data->ref);
+			}
+			script_pushint(st, !mob_ids.empty());
+			break;
+		}
+#else
+		case -5: script_pushint(st, -2); break;
+#endif // Pandas_Struct_Item_Data_Taming_Mobid
+#ifdef Pandas_Struct_Item_Data_Has_CallFunc
+		case -6: script_pushint(st, i_data->pandas.has_callfunc); break;
+#else
+		case -6: script_pushint(st, -2); break;
+#endif // Pandas_Struct_Item_Data_Has_CallFunc
 #endif // Pandas_ScriptParams_GetItemInfo
 #ifdef Pandas_Persistence_Itemdb_Script
 		case -7:
