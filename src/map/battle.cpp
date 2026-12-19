@@ -946,13 +946,20 @@ int32 battle_calc_cardfix(int32 attack_type, block_list *src, block_list *target
 			// Affected by attacker ATK bonuses
 			if( sd && !nk[NK_IGNOREATKCARD] && (left&2) ) {
 				pec_int16 cardfix_ = 1000;
+				int32 charm_bonus = 0;
+				if (!nk[NK_IGNOREELEMENT] && sd->spiritcharm >= MAX_SPIRITCHARM &&
+					((sd->spiritcharm_type == CHARM_TYPE_FIRE && tstatus->def_ele == ELE_EARTH) ||
+					 (sd->spiritcharm_type == CHARM_TYPE_WATER && tstatus->def_ele == ELE_FIRE) ||
+					 (sd->spiritcharm_type == CHARM_TYPE_LAND && tstatus->def_ele == ELE_WIND) ||
+					 (sd->spiritcharm_type == CHARM_TYPE_WIND && tstatus->def_ele == ELE_WATER)))
+					charm_bonus = 30;
 
 				if( sd->state.arrow_atk ) { // Ranged attack
 					cardfix = cardfix * (100 + sd->right_weapon.addrace[tstatus->race] + sd->indexed_bonus.arrow_addrace[tstatus->race] +
 						sd->right_weapon.addrace[RC_ALL] + sd->indexed_bonus.arrow_addrace[RC_ALL]) / 100;
 					if( !nk[NK_IGNOREELEMENT] ) { // Affected by Element modifier bonuses
 						int32 ele_fix = sd->right_weapon.addele[tstatus->def_ele] + sd->indexed_bonus.arrow_addele[tstatus->def_ele] +
-							sd->right_weapon.addele[ELE_ALL] + sd->indexed_bonus.arrow_addele[ELE_ALL];
+							sd->right_weapon.addele[ELE_ALL] + sd->indexed_bonus.arrow_addele[ELE_ALL] + charm_bonus;
 
 						for (const auto &it : sd->right_weapon.addele2) {
 							if (it.ele != ELE_ALL && it.ele != tstatus->def_ele)
@@ -983,7 +990,7 @@ int32 battle_calc_cardfix(int32 attack_type, block_list *src, block_list *target
 						// Right-handed weapon
 						cardfix = cardfix * (100 + sd->right_weapon.addrace[tstatus->race] + sd->right_weapon.addrace[RC_ALL]) / 100;
 						if( !nk[NK_IGNOREELEMENT] ) { // Affected by Element modifier bonuses
-							int32 ele_fix = sd->right_weapon.addele[tstatus->def_ele] + sd->right_weapon.addele[ELE_ALL];
+							int32 ele_fix = sd->right_weapon.addele[tstatus->def_ele] + sd->right_weapon.addele[ELE_ALL] + charm_bonus;
 
 							for (const auto &it : sd->right_weapon.addele2) {
 								if (it.ele != ELE_ALL && it.ele != tstatus->def_ele)
@@ -1004,7 +1011,7 @@ int32 battle_calc_cardfix(int32 attack_type, block_list *src, block_list *target
 						if( left&1 ) { // Left-handed weapon
 							cardfix_ = cardfix_ * (100 + sd->left_weapon.addrace[tstatus->race] + sd->left_weapon.addrace[RC_ALL]) / 100;
 							if( !nk[NK_IGNOREELEMENT] ) { // Affected by Element modifier bonuses
-								int32 ele_fix_lh = sd->left_weapon.addele[tstatus->def_ele] + sd->left_weapon.addele[ELE_ALL];
+								int32 ele_fix_lh = sd->left_weapon.addele[tstatus->def_ele] + sd->left_weapon.addele[ELE_ALL] + charm_bonus;
 
 								for (const auto &it : sd->left_weapon.addele2) {
 									if (it.ele != ELE_ALL && it.ele != tstatus->def_ele)
@@ -1028,7 +1035,7 @@ int32 battle_calc_cardfix(int32 attack_type, block_list *src, block_list *target
 						//! CHECKME: If 'left_cardfix_to_right' is yes, doesn't need to check NK_IGNOREELEMENT?
 						//if( !nk[&]K_IGNOREELEMENT) ) { // Affected by Element modifier bonuses
 							int32 ele_fix = sd->right_weapon.addele[tstatus->def_ele] + sd->left_weapon.addele[tstatus->def_ele]
-										+ sd->right_weapon.addele[ELE_ALL] + sd->left_weapon.addele[ELE_ALL];
+										+ sd->right_weapon.addele[ELE_ALL] + sd->left_weapon.addele[ELE_ALL] + charm_bonus;
 
 							for (const auto &it : sd->right_weapon.addele2) {
 								if (it.ele != ELE_ALL && it.ele != tstatus->def_ele)
@@ -2335,15 +2342,6 @@ int64 battle_addmastery(map_session_data *sd,block_list *target,int64 dmg,int32 
 	if ((skill = pc_checkskill(sd, NV_BREAKTHROUGH)) > 0)
 		damage += 15 * skill + (skill > 4 ? 25 : 0);
 
-	// Kagerou/Oboro Spirit Charm bonus
-	if (sd->spiritcharm >= MAX_SPIRITCHARM) {
-		if ((sd->spiritcharm_type == CHARM_TYPE_FIRE && status->def_ele == ELE_EARTH) ||
-			(sd->spiritcharm_type == CHARM_TYPE_WATER && status->def_ele == ELE_FIRE) ||
-			(sd->spiritcharm_type == CHARM_TYPE_LAND && status->def_ele == ELE_WIND) ||
-			(sd->spiritcharm_type == CHARM_TYPE_WIND && status->def_ele == ELE_WATER))
-			damage += damage * 30 / 100;
-	}
-
 	if(type == 0)
 		weapon = sd->weapontype1;
 	else
@@ -3232,7 +3230,7 @@ static int32 is_attack_piercing(struct Damage* wd, block_list* src, const block_
 		const map_session_data* sd = BL_CAST(BL_PC,src);
 		const status_data* tstatus = status_get_status_data(*target);
 
-		if( skill_id != PA_SACRIFICE && skill_id != CR_GRANDCROSS && skill_id != NPC_GRANDDARKNESS && skill_id != PA_SHIELDCHAIN && skill_id != KO_HAPPOKUNAI
+		if( skill_id != PA_SACRIFICE && skill_id != CR_GRANDCROSS && skill_id != NPC_GRANDDARKNESS && skill_id != PA_SHIELDCHAIN
 #ifndef RENEWAL
 			&& !is_attack_critical(wd, src, target, skill_id, skill_lv, false)
 #endif
@@ -3536,8 +3534,6 @@ int32 battle_get_weapon_element(const Damage& wd, const block_list& src, const b
 
 		if(is_skill_using_arrow(&src, skill_id) && sd && sd->bonus.arrow_ele && weapon_position == EQI_HAND_R)
 			element = sd->bonus.arrow_ele;
-		if(sd && sd->spiritcharm_type != CHARM_TYPE_NONE && sd->spiritcharm >= MAX_SPIRITCHARM)
-			element = sd->spiritcharm_type; // Summoning 10 spiritcharm will endow your weapon
 
 		if (sc != nullptr) {
 			// on official endows override all other elements [helvetica]
@@ -3568,8 +3564,6 @@ int32 battle_get_magic_element(const Damage& dmg, const block_list& src, const b
 			if (const status_data* sstatus = status_get_status_data(src); sstatus != nullptr)
 				element = sstatus->rhw.ele;
 
-			if (const map_session_data* sd = BL_CAST(BL_PC, &src); sd != nullptr && sd->spiritcharm_type != CHARM_TYPE_NONE && sd->spiritcharm >= MAX_SPIRITCHARM)
-				element = sd->spiritcharm_type; // Summoning 10 spiritcharm will endow your weapon
 			break;
 		case ELE_ENDOWED: // Use status element
 			element = status_get_attack_sc_element(&src, status_get_sc(&src));
@@ -4170,24 +4164,6 @@ static void battle_calc_skill_base_damage(struct Damage* wd, block_list *src,blo
 				ATK_ADD(wd->weaponAtk, wd->weaponAtk2, damagevalue);
 #endif
 			}
-			break;
-		case KO_HAPPOKUNAI:
-			if(sd) {
-				int16 index = sd->equip_index[EQI_AMMO];
-				int32 damagevalue = 3 * (
-#ifdef RENEWAL
-					2 *
-#endif
-					sstatus->batk + sstatus->rhw.atk + (index >= 0 && sd->inventory_data[index] ?
-						sd->inventory_data[index]->atk : 0)) * (skill_lv + 5) / 5;
-				if (sc && sc->getSCE(SC_KAGEMUSYA))
-					damagevalue += damagevalue * sc->getSCE(SC_KAGEMUSYA)->val2 / 100;
-				ATK_ADD(wd->damage, wd->damage2, damagevalue);
-#ifdef RENEWAL
-				ATK_ADD(wd->weaponAtk, wd->weaponAtk2, damagevalue);
-#endif
-			} else
-				ATK_ADD(wd->damage, wd->damage2, 5000);
 			break;
 		case HFLI_SBR44:	//[orn]
 			if(src->type == BL_HOM)
@@ -5690,6 +5666,9 @@ static struct Damage battle_calc_weapon_attack(block_list *src, block_list *targ
 				battle_calc_defense_reduction(&wd, src, target, skill_id, skill_lv);
 
 			battle_calc_attack_post_defense(&wd, src, target, skill_id, skill_lv);
+			if (sc && sc->hasSCE(SC_KAGEMUSYA) &&
+				(skill_id == KO_HAPPOKUNAI || skill_id == KO_JYUMONJIKIRI || skill_id == KO_BAKURETSU || skill_id == KO_HUUMARANKA))
+				ATK_ADDRATE(wd.damage, wd.damage2, sc->getSCE(SC_KAGEMUSYA)->val2);
 		}
 
 #ifdef RENEWAL
