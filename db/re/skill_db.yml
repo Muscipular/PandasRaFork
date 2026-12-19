@@ -44012,7 +44012,7 @@ Body:
     Range: 9
     Hit: Multi_Hit
     HitCount: -3
-    GiveAp: 1
+    GiveAp: 2
     Element: Weapon
     SplashArea: 2
     ActiveInstance: 13
