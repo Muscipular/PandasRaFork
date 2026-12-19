@@ -46970,6 +46970,18 @@ Body:
           Amount: 76
         - Level: 10
           Amount: 79
+  - Id: 6634
+    Name: NW_TACTICAL_REPOSITIONING
+    Description: "Tactical Repositioning"
+    MaxLevel: 1
+    TargetType: Ground
+    DamageFlags:
+      NoDamage: true
+    Range: 9
+    AfterCastActDelay: 1200
+    Cooldown: 300
+    Requires:
+      SpCost: 30
   - Id: 8001
     Name: HLIF_HEAL
     Description: Healing Touch
