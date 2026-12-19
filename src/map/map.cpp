@@ -3081,7 +3081,9 @@ int32 map_addinstancemap(int32 src_m, int32 instance_id, bool no_mapflag)
 	dst_map->channel = nullptr;
 	dst_map->mob_delete_timer = INVALID_TIMER;
 
-	if(!no_mapflag)
+	if (no_mapflag)
+		dst_map->initMapFlags();
+	else
 		map_data_copy(dst_map, src_map);
 
 	ShowInfo("[Instance] Created map '%s' (%d) from '%s' (%d).\n", dst_map->name, dst_map->m, name, src_map->m);
@@ -3168,9 +3170,7 @@ int32 map_delinstancemap(int32 m)
 	mapdata->block_mob = nullptr;
 
 	map_free_questinfo(mapdata);
-	mapdata->damage_adjust = {};
 	mapdata->initMapFlags();
-	mapdata->skill_damage.clear();
 	mapdata->instance_id = 0;
 
 	mapindex_removemap(mapdata->index);
@@ -4192,22 +4192,7 @@ void map_flags_init(void){
 
 	for (int32 i = 0; i < map_num; i++) {
 		struct map_data *mapdata = &map[i];
-		pds_mapflag_args args = {};
-
-		mapdata->initMapFlags(); // Resize and define default values
-		mapdata->drop_list.clear();
-		args.flag_val = 100;
-
-		// additional mapflag data
-		mapdata->zone = 0; // restricted mapflag zone
-		mapdata->setMapFlag(MF_NOCOMMAND, false); // nocommand mapflag level
-		map_setmapflag_sub(i, MF_BEXP, true, &args); // per map base exp multiplicator
-		map_setmapflag_sub(i, MF_JEXP, true, &args); // per map job exp multiplicator
-
-		// Clear adjustment data, will be reset after loading NPC
-		mapdata->damage_adjust = {};
-		mapdata->skill_damage.clear();
-		mapdata->skill_duration.clear();
+		mapdata->initMapFlags();
 		map_free_questinfo(mapdata);
 
 		if (instance_start && i >= instance_start)
@@ -6288,9 +6273,8 @@ int32 mapgenerator_get_options(int32 argc, char** argv) {
 
 int32 map_data::getMapFlag(int32 flag) const {
 #ifdef DEBUG
-	if (flag < 0 || flag > flags.size()) {
-		// This is debugged because we didn't previously check for out-of-bounds
-		ShowError("map_data::getMapFlag: flag %d out of bounds (0-%d)\n", flag, flags.size() - 1);
+	if (flag < 0 || static_cast<size_t>(flag) >= flags.size()) {
+		ShowError("map_data::getMapFlag: flag %d out of bounds (size %" PRIuPTR ")\n", flag, flags.size());
 		return 0;
 	}
 #endif
@@ -6299,9 +6283,8 @@ int32 map_data::getMapFlag(int32 flag) const {
 
 void map_data::setMapFlag(int32 flag, int32 value) {
 #ifdef DEBUG
-	if (flag < 0 || flag > flags.size()) {
-		// This is debugged because we didn't previously check for out-of-bounds
-		ShowError("map_data::getMapFlag: flag %d out of bounds (0-%d)\n", flag, flags.size() - 1);
+	if (flag < 0 || static_cast<size_t>(flag) >= flags.size()) {
+		ShowError("map_data::setMapFlag: flag %d out of bounds (size %" PRIuPTR ")\n", flag, flags.size());
 		return;
 	}
 #endif
@@ -6309,8 +6292,18 @@ void map_data::setMapFlag(int32 flag, int32 value) {
 }
 
 void map_data::initMapFlags() {
-	flags.clear();
-	flags.resize(MF_MAX, 0);
+	// NoMapFlag 副本与脚本重载共用默认值，复用槽位时一并清除旧参数。
+	flags.assign(MF_MAX, 0);
+	setMapFlag(MF_BEXP, 100);
+	setMapFlag(MF_JEXP, 100);
+	zone = 0;
+	drop_list.clear();
+	damage_adjust = {};
+	skill_damage.clear();
+	skill_duration.clear();
+#ifdef Pandas_Mapflags
+	mapflag_values.clear();
+#endif
 }
 
 void map_data::copyFlags(const map_data& other) {
