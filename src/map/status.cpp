@@ -5475,7 +5475,6 @@ int32 status_calc_npc_(npc_data *nd, uint8 opt)
 void status_calc_regen(block_list *bl, struct status_data *status, struct regen_data *regen)
 {
 	map_session_data *sd;
-	status_change *sc;
 	int32 val, skill, reg_flag;
 
 #ifdef Pandas_Crashfix_FunctionParams_Verify
@@ -5487,7 +5486,6 @@ void status_calc_regen(block_list *bl, struct status_data *status, struct regen_
 		return;
 
 	sd = BL_CAST(BL_PC,bl);
-	sc = status_get_sc(bl);
 
 #ifdef Pandas_Crashfix_FunctionParams_Verify
 	if ((bl->type&BL_PC) && !sd)
@@ -5537,11 +5535,6 @@ void status_calc_regen(block_list *bl, struct status_data *status, struct regen_
 			val += skill*3 + skill*status->max_sp/500;
 		if( (skill=pc_checkskill(sd,WM_LESSON)) > 0 )
 			val += 3 + 3 * skill;
-
-		if (sc != nullptr && !sc->empty()) {
-			if (sc->getSCE(SC_ANCILLA))
-				val += sc->getSCE(SC_ANCILLA)->val2 / 100;
-		}
 
 		sregen->sp = cap_value(val, 0, SHRT_MAX);
 
@@ -16134,8 +16127,15 @@ static int32 status_natural_heal(block_list* bl, va_list args)
 			regen->tick.sp = natural_heal_prev_tick;
 			if (status->sp >= status->max_sp)
 				flag &= ~(RGN_SP | RGN_SSP);
-			else if (status_heal(bl, 0, regen->sp, 1) < regen->sp)
-				flag &= ~RGN_SSP; // Full
+			else {
+				int32 amount = regen->sp;
+#ifdef RENEWAL
+				if (sd && sc && sc->hasSCE(SC_ANCILLA))
+					amount += amount * sc->getSCE(SC_ANCILLA)->val2 / 100;
+#endif
+				if (status_heal(bl, 0, amount, 1) < amount)
+					flag &= ~RGN_SSP; // Full
+			}
 		}
 	}
 	else {
