@@ -45899,7 +45899,7 @@ Body:
       - Level: 4
         Time: 4000
       - Level: 5
-        Time: 2000
+        Time: 1500
     FixedCastTime: 1500
     Requires:
       SpCost:
