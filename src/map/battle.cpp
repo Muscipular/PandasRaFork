@@ -7754,8 +7754,10 @@ enum damage_lv battle_weapon_attack(block_list* src, block_list* target, t_tick 
 			bool autocast = sd->state.autocast;
 
 			sd->state.autocast = true;
-			skill_castend_damage_id(src, target, skill_id, skill_lv, tick, flag);
-			battle_autocast_aftercast(src, skill_id, skill_lv, tick);
+			if (!skill_isNotOk(skill_id, *sd)) {
+				skill_castend_damage_id(src, target, skill_id, skill_lv, tick, flag);
+				battle_autocast_aftercast(src, skill_id, skill_lv, tick);
+			}
 			sd->state.autocast = autocast;
 		}
 	}
