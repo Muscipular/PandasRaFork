@@ -5913,6 +5913,11 @@ void status_calc_state( block_list& bl, status_change& sc, std::shared_ptr<s_sta
 					}
 					break;
 
+				case SC_CRYSTALIZE:
+					if (bl.type != BL_MOB)
+						restriction = true;
+					break;
+
 				default:
 					return false;
 			}
