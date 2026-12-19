@@ -8500,7 +8500,7 @@ Body:
         Requires:
           - Name: SH_MYSTICAL_CREATURE_MASTERY
             Level: 5
-          - Name: SH_CHUL_HO_SONIC_CLAW
+          - Name: SH_HOWLING_OF_CHUL_HO
             Level: 3
       - Name: SH_KI_SUL_RAMPAGE
         MaxLevel: 7
@@ -9074,6 +9074,8 @@ Body:
         Requires:
           - Name: KR_DOUBLE_SLASH
             Level: 5
+          - Name: KR_CLAW_WAVE
+            Level: 5
       - Name: KR_IRON_HOWLING
         MaxLevel: 5
         Requires:
@@ -9091,6 +9093,8 @@ Body:
         Requires:
           - Name: DR_SHOOTING_FEATHER
             Level: 5
+          - Name: KR_SHARPEN_HAIL
+            Level: 3
       - Name: KR_TYPHOON_WING
         MaxLevel: 10
       - Name: KR_WIND_VEIL
@@ -9103,10 +9107,14 @@ Body:
         Requires:
           - Name: KR_CLAW_WAVE
             Level: 3
+          - Name: KR_IRON_HOWLING
+            Level: 3
       - Name: KR_RAPTORIAL_INSTINCT
         MaxLevel: 10
         Requires:
           - Name: KR_FEATHER_SPRINKLE
+            Level: 3
+          - Name: KR_TYPHOON_WING
             Level: 3
       - Name: KR_ICE_PILLAR
         MaxLevel: 10
@@ -9127,16 +9135,24 @@ Body:
         Requires:
           - Name: DR_WIND_BOMB
             Level: 5
+          - Name: KR_THUNDERING_FOCUS
+            Level: 1
       - Name: KR_THUNDERING_CALL
         MaxLevel: 10
         Requires:
           - Name: KR_THUNDERING_FOCUS
+            Level: 5
+          - Name: KR_THUNDERING_ORB
             Level: 5
       - Name: KR_NATURE_PROTECTION
         MaxLevel: 5
         Requires:
           - Name: DR_NATURE_SHIELD
             Level: 5
+          - Name: DR_NATURE_LOGIC
+            Level: 3
+          - Name: KR_NATURE_VIGOUR
+            Level: 3
       - Name: KR_EARTH_BUD
         MaxLevel: 5
         Requires:
@@ -9245,6 +9261,8 @@ Body:
         Requires:
           - Name: AT_GLACIER_MONOLITH
             Level: 5
+          - Name: AT_GLACIER_STOMP
+            Level: 5
       - Name: AT_NATURE_AID
         MaxLevel: 5
       - Name: AT_ROARING_CHARGE
@@ -9262,10 +9280,18 @@ Body:
         Requires:
           - Name: AT_ROARING_CHARGE
             Level: 5
+          - Name: AT_ROARING_PIERCER
+            Level: 5
+          - Name: KR_THUNDERING_CALL
+            Level: 5
       - Name: AT_NATURE_HARMONY
         MaxLevel: 5
         Requires:
           - Name: DR_TRUTH_OF_ICE
+            Level: 1
+          - Name: DR_TRUTH_OF_WIND
+            Level: 1
+          - Name: DR_TRUTH_OF_EARTH
             Level: 1
       - Name: AT_TERRA_HARVEST
         MaxLevel: 10
@@ -9281,6 +9307,8 @@ Body:
         MaxLevel: 5
         Requires:
           - Name: AT_TERRA_HARVEST
+            Level: 5
+          - Name: AT_TERRA_WAVE
             Level: 5
       - Name: AT_GRAVITY_HOLE
         MaxLevel: 5
