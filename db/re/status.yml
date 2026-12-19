@@ -7991,6 +7991,8 @@ Body:
     DurationLookup: SHC_POTENT_VENOM
   - Status: Shadow_Scar
     Icon: EFST_SHADOW_SCAR
+    Flags:
+      NoSave: true
   - Status: E_Slash_Count
     Icon: EFST_E_SLASH_COUNT
     DurationLookup: SHC_ETERNAL_SLASH

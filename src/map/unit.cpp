@@ -44,7 +44,7 @@
 using namespace rathena;
 
 #ifndef MAX_SHADOW_SCAR 
-	#define MAX_SHADOW_SCAR 100 /// Max Shadow Scars
+	#define MAX_SHADOW_SCAR 10 /// Max Shadow Scars
 #endif
 
 // How many milliseconds need to pass before we calculated the exact position of a unit
@@ -4338,21 +4338,26 @@ static TIMER_FUNC(unit_shadowscar_timer) {
 	if (ud == nullptr)
 		return 1;
 
-	std::vector<int32>::iterator it = ud->shadow_scar_timer.begin();
-
-	while (it != ud->shadow_scar_timer.end()) {
-		if (*it == tid) {
-			ud->shadow_scar_timer.erase(it);
-			break;
-		}
-
-		it++;
-	}
+	auto it = std::find(ud->shadow_scar_timer.begin(), ud->shadow_scar_timer.end(), tid);
+	if (it == ud->shadow_scar_timer.end())
+		return 1;
+	ud->shadow_scar_timer.erase(it);
 
 	if (ud->shadow_scar_timer.empty())
 		status_change_end( bl, SC_SHADOW_SCAR );
+	else if (status_change* sc = status_get_sc(bl); sc && sc->hasSCE(SC_SHADOW_SCAR)) {
+		sc->getSCE(SC_SHADOW_SCAR)->val1 = static_cast<int32>(ud->shadow_scar_timer.size());
+		clif_enchantingshadow_spirit(*ud);
+	}
 
 	return 0;
+}
+
+void unit_clearshadowscar(unit_data& ud) {
+	for (int32 tid : ud.shadow_scar_timer)
+		delete_timer(tid, unit_shadowscar_timer);
+	ud.shadow_scar_timer.clear();
+	clif_enchantingshadow_spirit(ud);
 }
 
 /**
@@ -4361,22 +4366,16 @@ static TIMER_FUNC(unit_shadowscar_timer) {
  * @param interval: Duration
  */
 void unit_addshadowscar(unit_data &ud, int32 interval) {
-	if (ud.shadow_scar_timer.size() >= MAX_SHADOW_SCAR) {
-		ShowWarning("unit_addshadowscar: Unit %s (%d) has reached the maximum amount of Shadow Scars (%d).\n", status_get_name(*ud.bl), ud.bl->id, MAX_SHADOW_SCAR);
+	if (ud.shadow_scar_timer.size() >= MAX_SHADOW_SCAR)
 		return;
-	}
-
-	ud.shadow_scar_timer.push_back(add_timer(gettick() + interval, unit_shadowscar_timer, ud.bl->id, 0));
 
 	status_change *sc = status_get_sc(ud.bl);
+	if (!sc || (!sc->hasSCE(SC_SHADOW_SCAR) && !sc_start(ud.bl, ud.bl, SC_SHADOW_SCAR, 100, 1, INFINITE_TICK)))
+		return;
 
-	if (sc != nullptr) {
-		if (sc->getSCE(SC_SHADOW_SCAR) != nullptr) {
-			sc->getSCE(SC_SHADOW_SCAR)->val1 = static_cast<int32>(ud.shadow_scar_timer.size());
-		} else {
-			sc_start(ud.bl, ud.bl, SC_SHADOW_SCAR, 100, 1, INFINITE_TICK);
-		}
-
+	if (auto* scar = sc->getSCE(SC_SHADOW_SCAR)) {
+		ud.shadow_scar_timer.push_back(add_timer(gettick() + interval, unit_shadowscar_timer, ud.bl->id, 0));
+		scar->val1 = static_cast<int32>(ud.shadow_scar_timer.size());
 		clif_enchantingshadow_spirit(ud);
 	}
 }
