@@ -46119,6 +46119,7 @@ Body:
           Amount: 48
         - Level: 5
           Amount: 50
+      SpiritSphereCost: 1
   - Id: 6609
     Name: IG_SHIELD_SLAM
     Description: "Shield Slam"

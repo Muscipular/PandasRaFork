@@ -4,7 +4,6 @@
 #include "servantweaponcleave.hpp"
 
 #include "map/map.hpp"
-#include "map/pc.hpp"
 #include "map/skill.hpp"
 #include "map/status.hpp"
 
@@ -29,14 +28,4 @@ void SkillServantWeaponCleave::modifyDamageData(Damage& dmg, const block_list& s
 
 	if (sc != nullptr && sc->hasSCE(SC_VIGOR))
 		dmg.div_ = 4;
-}
-
-void SkillServantWeaponCleave::castendDamageId(block_list* src, block_list* target, uint16 skill_lv, t_tick tick, int32& flag) const {
-	map_session_data* sd = BL_CAST(BL_PC, src);
-
-	// Consumes one servant weapon (checked before casting).
-	if (sd != nullptr && sd->servantball > 0)
-		pc_delservantball(*sd, 1);
-
-	WeaponSkillImpl::castendDamageId(src, target, skill_lv, tick, flag);
 }
