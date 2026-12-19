@@ -44156,7 +44156,7 @@ Body:
     Range: 1
     Hit: Single
     HitCount: 1
-    GiveAp: 1
+    GiveAp: 2
     Element: Weapon
     DamageFlags:
       Splash: true
