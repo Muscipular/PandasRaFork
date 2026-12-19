@@ -3208,6 +3208,7 @@ static bool is_attack_critical(struct Damage* wd, block_list *src, const block_l
 				break;
 
 			case AT_PINION_SHOT:
+			case AT_PLUME_PIERCER:
 			case AT_QUILL_SPEAR:
 			case AT_QUILL_SPEAR_S:
 			case AT_TEMPEST_FLAP:
