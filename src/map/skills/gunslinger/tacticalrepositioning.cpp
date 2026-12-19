@@ -21,7 +21,7 @@ void SkillTacticalRepositioning::castendPos2(block_list* src, int32 x, int32 y, 
 	if (sc == nullptr || !sc->hasSCE(SC_INTENSIVE_AIM) || !sc->hasSCE(SC_INTENSIVE_AIM_COUNT) || sc->getSCE(SC_INTENSIVE_AIM_COUNT)->val1 <= 0 ||
 		map_getcell(src->m, x, y, CELL_CHKNOPASS) ||
 		!path_search_long(nullptr, src->m, src->x, src->y, static_cast<int16>(x), static_cast<int16>(y), CELL_CHKNOPASS) ||
-		!unit_movepos(src, static_cast<int16>(x), static_cast<int16>(y), 1, true)) {
+		!skill_check_unit_movepos(0, src, static_cast<int16>(x), static_cast<int16>(y), 1, true)) {
 		if (sd != nullptr)
 			clif_skill_fail(*sd, getSkillId(), USESKILL_FAIL_POS);
 		return;

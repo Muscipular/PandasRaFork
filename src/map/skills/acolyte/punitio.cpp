@@ -28,7 +28,7 @@ void SkillPunitio::castendDamageId(block_list* src, block_list* target, uint16 s
 	if (src->x != target->x || src->y != target->y) {
 		uint8 dir = map_calc_dir(target, src->x, src->y);
 
-		if (unit_movepos(src, target->x + dirx[dir], target->y + diry[dir], 2, true))
+		if (skill_check_unit_movepos(0, src, target->x + dirx[dir], target->y + diry[dir], 2, true))
 			clif_blown(src);
 	}
 
