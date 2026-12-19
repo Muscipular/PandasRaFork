@@ -8283,10 +8283,9 @@ int32 skill_check_pc_partner(map_session_data *sd, uint16 skill_id, uint16 *skil
 		map_session_data* tsd;
 		switch (skill_id) {
 			case PR_BENEDICTIO:
-			case WM_GREAT_ECHO:
 				for (i = 0; i < c; i++) {
 					if ((tsd = map_id2sd(p_sd[i])) != nullptr)
-						status_charge(tsd, 0, (skill_id == PR_BENEDICTIO) ? 10 : skill_get_sp(skill_id, *skill_lv) / 2);
+						status_charge(tsd, 0, 10);
 				}
 				return c;
 			case AB_ADORAMUS:
@@ -9163,13 +9162,6 @@ bool skill_check_condition_castbegin( map_session_data& sd, uint16 skill_id, uin
 			if( map_getcell(sd.m,sd.x,sd.y,CELL_CHKLANDPROTECTOR) || map_getcell(sd.m,sd.x,sd.y,CELL_CHKMAELSTROM) ) {
 				clif_skill_fail( sd, skill_id );
 				return false;
-			}
-			break;
-		case WM_GREAT_ECHO: {
-				int32 count = skill_check_pc_partner(&sd, skill_id, &skill_lv, AREA_SIZE, 1);
-
-				if (count > 0)
-					require.sp -= require.sp * 20 * count / 100; // -20% each W/M in the party.
 			}
 			break;
 		case SO_FIREWALK:
