@@ -12,10 +12,10 @@ ALTER TABLE `char`
 	ADD COLUMN `crt` INT(11) UNSIGNED NOT NULL DEFAULT '0' AFTER `con`,
 	ADD COLUMN `max_ap` INT(11) UNSIGNED NOT NULL DEFAULT '0' AFTER `sp`,
 	ADD COLUMN `ap` INT(11) UNSIGNED NOT NULL DEFAULT '0' AFTER `max_ap`,
-	ADD COLUMN `trait_point` INT(11) UNSIGNED NOT NULL DEFAULT '0' AFTER `skill_point`
+	ADD COLUMN `trait_point` INT(11) UNSIGNED NOT NULL DEFAULT '0' AFTER `skill_point`;
 -- 修改背包拓展字段的字段名
 ALTER TABLE `char`
-	CHANGE `inventory_size` `inventory_slots` smallint(6) NOT NULL default '100'
+	CHANGE `inventory_size` `inventory_slots` smallint(6) NOT NULL default '100';
 -- upgrade_20220121.sql
 CREATE TABLE IF NOT EXISTS `barter` (
   `name` varchar(50) NOT NULL DEFAULT '',
@@ -25,4 +25,4 @@ CREATE TABLE IF NOT EXISTS `barter` (
 ) ENGINE=MyISAM;
 -- upgrade_20220204.sql
 ALTER TABLE `market`
-MODIFY `amount` INT(11) NOT NULL
+MODIFY `amount` INT(11) NOT NULL;

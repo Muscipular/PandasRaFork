@@ -75,7 +75,7 @@ SET `i`.`attribute` = '1'
 WHERE
 	`i`.`card0` = '256'
 AND
-	( `i`.`card1` | ( `i`.`card2` << 16 ) ) = `c`.`pet_id`
+	( `i`.`card1` | ( `i`.`card2` << 16 ) ) = `c`.`pet_id`;
 INSERT INTO `inventory`( `char_id`, `nameid`, `amount`, `equip`, `identify`, `refine`, `attribute`, `card0`, `card1`, `card2`, `card3` )
 SELECT
 	`p`.`char_id`,						-- Character ID
@@ -102,7 +102,7 @@ AND
 WHERE
 	`p`.`incubate` = '0'
 AND
-	`i`.`id` IS NULL
+	`i`.`id` IS NULL;
 -- upgrade_20190814.sql
 ALTER TABLE `ipbanlist`
 	CHANGE COLUMN `list` `list` VARCHAR(15) NOT NULL DEFAULT '' FIRST;
