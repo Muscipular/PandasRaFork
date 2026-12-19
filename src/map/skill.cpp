@@ -9896,6 +9896,13 @@ void skill_consume_requirement(map_session_data *sd, uint16 skill_id, uint16 ski
 
 	nullpo_retv(sd);
 
+	// Mirage Swarm can fail during placement. Charge once after all three units exist.
+	if (skill_id == SS_SHINKIROU_GUNSHU) {
+		if (!(type & 2))
+			return;
+		type |= 1;
+	}
+
 	require = skill_get_requirement(sd,skill_id,skill_lv);
 
 	if( type&1 ) {
