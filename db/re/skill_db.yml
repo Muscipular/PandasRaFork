@@ -43643,10 +43643,10 @@ Body:
     HitCount: 1
     Element: Weapon
     FixedCastTime: 1000
-    Cooldown: 2000
+    Cooldown: 1000
     Requires:
       SpCost: 85
-      ApCost: 70
+      ApCost: 35
   - Id: 5475
     Name: SKE_ENCHANTING_SKY
     Description: Enchanting Sky
