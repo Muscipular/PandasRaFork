@@ -4696,18 +4696,11 @@ static void battle_attack_sc_bonus(struct Damage* wd, block_list *src, block_lis
 				RE_ALLATK_ADD(wd, hd->homunculus.spiritball * 3);
 			}
 		}
-		if(sc->getSCE(SC_UNLIMIT) && (wd->flag&(BF_LONG|BF_MAGIC)) == BF_LONG) {
-			switch(skill_id) {
-				case RA_WUGDASH:
-				case RA_WUGSTRIKE:
-				case RA_WUGBITE:
-					break;
-				default:
-					ATK_ADDRATE(wd->damage, wd->damage2, sc->getSCE(SC_UNLIMIT)->val2);
-					RE_ALLATK_ADDRATE(wd, sc->getSCE(SC_UNLIMIT)->val2);
-					break;
-			}
-		}
+#ifndef RENEWAL
+		if (sc->getSCE(SC_UNLIMIT) && (wd->flag & (BF_LONG | BF_MAGIC)) == BF_LONG &&
+			skill_id != RA_WUGDASH && skill_id != RA_WUGSTRIKE && skill_id != RA_WUGBITE)
+			ATK_ADDRATE(wd->damage, wd->damage2, sc->getSCE(SC_UNLIMIT)->val2);
+#endif
 		if (sc->getSCE(SC_HEAT_BARREL)) {
 			ATK_ADDRATE(wd->damage, wd->damage2, sc->getSCE(SC_HEAT_BARREL)->val3);
 			RE_ALLATK_ADDRATE(wd, sc->getSCE(SC_HEAT_BARREL)->val3);
@@ -4735,8 +4728,6 @@ static void battle_attack_sc_bonus(struct Damage* wd, block_list *src, block_lis
 
 		if (sc->getSCE(SC_MIRACLE))
 			anger_id = 2; // Always treat all monsters as star flagged monster when in miracle state
-		if (sc->getSCE(SC_HIDDEN_CARD) && (wd->flag&BF_LONG) == BF_LONG)
-			RE_ALLATK_ADDRATE(wd, sc->getSCE(SC_HIDDEN_CARD)->val3);
 	}
 
 	if ((wd->flag&(BF_LONG|BF_MAGIC)) == BF_LONG) {
@@ -5624,8 +5615,14 @@ static struct Damage battle_calc_weapon_attack(block_list *src, block_list *targ
 
 			if (wd.flag & BF_SHORT)
 				ATK_ADDRATE(wd.damage, wd.damage2, sd->bonus.short_attack_atk_rate);
-			if(wd.flag&BF_LONG && (skill_id != RA_WUGBITE && skill_id != RA_WUGSTRIKE)) //Long damage rate addition doesn't use weapon + equip attack
-				ATK_ADDRATE(wd.damage, wd.damage2, sd->bonus.long_attack_atk_rate);
+			if ((wd.flag & BF_LONG) && skill_id != RA_WUGBITE && skill_id != RA_WUGSTRIKE) {
+				int32 long_rate = sd->bonus.long_attack_atk_rate;
+				if (sc && sc->hasSCE(SC_UNLIMIT) && !(wd.flag & BF_MAGIC) && skill_id != RA_WUGDASH)
+					long_rate += sc->getSCE(SC_UNLIMIT)->val2;
+				if (skill_id == WH_HAWKBOOMERANG && (tstatus->race == RC_BRUTE || tstatus->race == RC_FISH))
+					long_rate += 50;
+				ATK_ADDRATE(wd.damage, wd.damage2, long_rate);
+			}
 		}
 
 		// Skill ratio

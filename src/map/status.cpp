@@ -12929,6 +12929,9 @@ static bool status_change_start_post_delay(block_list* src, block_list* bl, sc_t
 			break;
 		case SC_UNLIMIT:
 			val2 = 50 * val1;
+#ifdef RENEWAL
+			val2 += 100;
+#endif
 			break;
 		case SC_MONSTER_TRANSFORM:
 		case SC_ACTIVE_MONSTER_TRANSFORM:
