@@ -44105,7 +44105,7 @@ Body:
     Range: 1
     Hit: Multi_Hit
     HitCount: -3
-    GiveAp: 1
+    GiveAp: 2
     Element: Weapon
     DamageFlags:
       IgnoreFlee: true
