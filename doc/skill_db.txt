@@ -107,6 +107,7 @@ IgnoreGtb					- Not blocked by Golden Thief Bug card.
 Toggleable					- Skill can be toggled on and off. When toggled off the skill doesn't consume HP/SP.
 IgnoreNonCritAtkBonus		- Skill ignores the bonus of bNonCritAtkRate
 MultiHitOnPlants			- Negative HitCount deals one damage per hit against plant-mode targets. Pre-renewal requires exactly 100 DEF.
+DiamondSplash				- Skill uses diamond-shaped splash area.
 
 ---------------------------------------
 
