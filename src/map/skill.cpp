@@ -5694,6 +5694,7 @@ int32 skill_castend_pos2(block_list* src, int32 x, int32 y, uint16 skill_id, uin
 		case NPC_RAINOFMETEOR:
 		case HN_METEOR_STORM_BUSTER:
 		case NW_GRENADES_DROPPING:
+		case NW_TACTICAL_REPOSITIONING:
 			break; //Effect is displayed on respective switch case.
 		default:
 			if(skill_get_inf(skill_id)&INF_SELF_SKILL)
