@@ -2705,6 +2705,11 @@ static int32 battle_range_type(const block_list* src, const block_list* target, 
 
 			return sd != nullptr && (sd->status.weapon == W_MACE || sd->status.weapon == W_2HMACE) ? BF_LONG : BF_SHORT;
 		}
+		case WH_SOLIDTRAP_ATK:
+		case WH_DEEPBLINDTRAP_ATK:
+		case WH_SWIFTTRAP_ATK:
+		case WH_FLAMETRAP_ATK:
+			return BF_SHORT;
 		case AC_SHOWER:
 		case AM_DEMONSTRATION:
 			// When monsters use Arrow Shower or Bomb, it is always short range
