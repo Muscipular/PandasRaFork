@@ -28,6 +28,7 @@ void SkillFieldOfKirin::calculateSkillRatio(const Damage* wd, const block_list* 
 void SkillFieldOfKirin::modifyElement(const Damage& dmg, const block_list& src, const block_list& target, uint16 skill_lv, int32& element, int32 flag) const {
 	// Only Mild Wind changes the neutral element specified by this skill.
 	const status_change* sc = status_get_sc(&src);
-	if (sc != nullptr && sc->hasSCE(SC_SEVENWIND))
-		element = sc->getSCE(SC_SEVENWIND)->val1;
+	const auto* wind = sc != nullptr ? sc->getSCE(SC_SEVENWIND) : nullptr;
+	if (wind != nullptr && wind->val1 > 0 && wind->val1 <= skill_get_max(TK_SEVENWIND))
+		element = skill_get_ele(TK_SEVENWIND, static_cast<uint16>(wind->val1));
 }
