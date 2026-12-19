@@ -40,7 +40,6 @@
 #include "instance.hpp"
 #include "intif.hpp"
 #include "log.hpp"
-#include "log.hpp"
 #include "map.hpp"
 #if defined(Pandas_NpcExpress_UNIT_KILL) || defined(Pandas_NpcExpress_MOBDROPITEM)
 #include "mapreg.hpp"
