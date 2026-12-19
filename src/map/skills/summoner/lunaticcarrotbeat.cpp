@@ -2,6 +2,7 @@
 // For more information, see LICENCE in the main folder
 
 #include "lunaticcarrotbeat.hpp"
+#include "summoner_bonus.hpp"
 
 #include <config/core.hpp>
 
@@ -17,10 +18,9 @@ void SkillLunaticCarrotBeat::calculateSkillRatio(const Damage *wd, const block_l
 	const map_session_data* sd = BL_CAST(BL_PC, src);
 
 	skillratio += 100 + 100 * skill_lv;
-	if (sd && pc_checkskill(sd, SU_SPIRITOFLIFE))
-		skillratio += skillratio * status_get_hp(src) / status_get_max_hp(src);
 	if (status_get_lv(src) > 99)
-		skillratio += sstatus->str;
+		skillratio += 5 * sstatus->str;
+	skillratio += skillratio * summoner_life_bonus(sd) / 100;
 	RE_LVL_DMOD(100);
 }
 
@@ -28,15 +28,13 @@ void SkillLunaticCarrotBeat::castendDamageId(block_list* src, block_list* target
 	if (!(flag & 1)) {
 		map_session_data* sd = BL_CAST(BL_PC, src);
 
-		// FIX ME: missing check of required item
-		if (sd && pc_search_inventory(sd, skill_db.find(getSkillId())->require.itemid[0]) >= 0) {
+		if (sd && summoner_consume_material(sd, ITEMID_CARROT)) {
 			SkillLunaticCarrotBeat2 lunatic2;
 			lunatic2.castendDamageId(src, target, skill_lv, tick, flag);
-		}
-		else {
-			SkillImplRecursiveDamageSplash::castendDamageId(src, target, skill_lv, tick, flag);
+			return;
 		}
 	}
+	SkillImplRecursiveDamageSplash::castendDamageId(src, target, skill_lv, tick, flag);
 }
 
 
@@ -49,10 +47,9 @@ void SkillLunaticCarrotBeat2::calculateSkillRatio(const Damage *wd, const block_
 	const map_session_data* sd = BL_CAST(BL_PC, src);
 
 	skillratio += 100 + 100 * skill_lv;
-	if (sd && pc_checkskill(sd, SU_SPIRITOFLIFE))
-		skillratio += skillratio * status_get_hp(src) / status_get_max_hp(src);
 	if (status_get_lv(src) > 99)
-		skillratio += sstatus->str;
+		skillratio += 5 * sstatus->str;
+	skillratio += skillratio * summoner_life_bonus(sd) / 100;
 	RE_LVL_DMOD(100);
 }
 

@@ -2,6 +2,7 @@
 // For more information, see LICENCE in the main folder
 
 #include "catnipmeteor.hpp"
+#include "summoner_bonus.hpp"
 
 #include <config/core.hpp>
 
@@ -27,8 +28,7 @@ void SkillCatnipMeteor::castendPos2(block_list* src, int32 x, int32 y, uint16 sk
 	e_skill skill_id = getSkillId();
 
 	if (sd) {
-		// FIX ME: missing check of required item
-		if (pc_search_inventory(sd, skill_db.find(SU_CN_METEOR)->require.itemid[0]) >= 0)
+		if (summoner_consume_material(sd, ITEMID_CATNIP_FRUIT))
 			skill_id = SU_CN_METEOR2;
 		if (pc_checkskill(sd, SU_SPIRITOFLAND))
 			sc_start(src, src, SC_DORAM_SVSP, 100, 100, skill_get_time(SU_SPIRITOFLAND, 1));

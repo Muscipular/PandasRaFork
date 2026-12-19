@@ -4708,12 +4708,6 @@ static void battle_attack_sc_bonus(struct Damage* wd, block_list *src, block_lis
 			ATK_ADDRATE(wd->damage, wd->damage2, sc->getSCE(SC_HEAT_BARREL)->val3);
 			RE_ALLATK_ADDRATE(wd, sc->getSCE(SC_HEAT_BARREL)->val3);
 		}
-		if((wd->flag&(BF_LONG|BF_MAGIC)) == BF_LONG) {
-			if (sc->getSCE(SC_ARCLOUSEDASH) && sc->getSCE(SC_ARCLOUSEDASH)->val4) {
-				ATK_ADDRATE(wd->damage, wd->damage2, sc->getSCE(SC_ARCLOUSEDASH)->val4);
-				RE_ALLATK_ADDRATE(wd, sc->getSCE(SC_ARCLOUSEDASH)->val4);
-			}
-		}
 
 		if (sd && wd->flag&BF_WEAPON && sc->getSCE(SC_GVG_GIANT) && sc->getSCE(SC_GVG_GIANT)->val3) {
 			ATK_ADDRATE(wd->damage, wd->damage2, sc->getSCE(SC_GVG_GIANT)->val3);
@@ -4731,13 +4725,6 @@ static void battle_attack_sc_bonus(struct Damage* wd, block_list *src, block_lis
 
 		if (sc->getSCE(SC_MIRACLE))
 			anger_id = 2; // Always treat all monsters as star flagged monster when in miracle state
-	}
-
-	if ((wd->flag&(BF_LONG|BF_MAGIC)) == BF_LONG) {
-		if (sd && pc_checkskill(sd, SU_POWEROFLIFE) > 0 && pc_checkskill_summoner(sd, SUMMONER_POWER_LIFE) >= 20) {
-			ATK_ADDRATE(wd->damage, wd->damage2, 20);
-			RE_ALLATK_ADDRATE(wd, 20);
-		}
 	}
 
 	if (sd != nullptr && !anger_id)
@@ -5624,6 +5611,12 @@ static struct Damage battle_calc_weapon_attack(block_list *src, block_list *targ
 			}
 			if ((wd.flag & BF_LONG) && skill_id != RA_WUGBITE && skill_id != RA_WUGSTRIKE) {
 				int32 long_rate = sd->bonus.long_attack_atk_rate;
+				if (!(wd.flag & BF_MAGIC)) {
+					if (sc && sc->hasSCE(SC_ARCLOUSEDASH))
+						long_rate += sc->getSCE(SC_ARCLOUSEDASH)->val4;
+					if (pc_checkskill(sd, SU_POWEROFLIFE) && pc_checkskill_summoner(sd, SUMMONER_POWER_LIFE) >= 20)
+						long_rate += 20;
+				}
 				if (sc && sc->hasSCE(SC_UNLIMIT) && !(wd.flag & BF_MAGIC) && skill_id != RA_WUGDASH)
 					long_rate += sc->getSCE(SC_UNLIMIT)->val2;
 				if (skill_id == WH_HAWKBOOMERANG && (tstatus->race == RC_BRUTE || tstatus->race == RC_FISH))
