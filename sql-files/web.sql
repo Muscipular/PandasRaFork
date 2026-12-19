@@ -1,4 +1,5 @@
-
+-- 在 web_server_db 指定的数据库建表。组队招募表 party_bookings 由主库 main.sql 创建。
+-- 已有表不会被重建，旧版商店主键可通过 upgrade_to_1.2.5.1_web.sql 补齐。
 --
 -- Table structure for table `guild_emblems`
 --
@@ -38,6 +39,7 @@ CREATE TABLE IF NOT EXISTS `char_configs` (
 
 --
 -- Table structure for table `merchant_configs`
+-- 同一角色的贩卖和采购配置由 store_type 区分。
 --
 
 CREATE TABLE IF NOT EXISTS `merchant_configs` (
