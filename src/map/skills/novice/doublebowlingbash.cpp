@@ -32,7 +32,7 @@ void SkillDoubleBowlingBash::castendDamageId(block_list *src, block_list *target
 	} else {
 		int32 splash = skill_get_splash(getSkillId(), skill_lv);
 		clif_skill_nodamage(src, *target, getSkillId(), skill_lv);
-		skill_area_temp[0] = map_foreachinallrange(skill_area_sub, target, splash, BL_CHAR, src, getSkillId(), skill_lv, tick, BCT_ENEMY, skill_area_sub_count);
+		skill_area_temp[0] = map_foreachinrange(skill_area_sub, target, splash, BL_CHAR, src, getSkillId(), skill_lv, tick, BCT_ENEMY, skill_area_sub_count);
 		map_foreachinrange(skill_area_sub, target, splash, BL_CHAR, src, getSkillId(), skill_lv, tick, flag | BCT_ENEMY | SD_SPLASH | 1, skill_castend_damage_id);
 		sc_start(src, src, SC_HNNOWEAPON, 100, skill_lv, skill_get_time2(getSkillId(), skill_lv));
 	}
