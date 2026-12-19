@@ -52,6 +52,18 @@ struct guild_log_entry{
 const char *storage_getName(uint8 id);
 bool storage_exists(uint8 id);
 
+#if PACKETVER >= 20260916
+void storage_page_catalog();
+void storage_page_select(map_session_data* sd, uint16 page);
+void storage_page_close(map_session_data* sd);
+void storage_page_cancel(map_session_data* sd, bool quitting = false);
+void storage_page_saved(map_session_data* sd, bool success);
+void storage_page_loaded(map_session_data* sd, struct s_storage* data);
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
+bool storage_page_query(map_session_data* sd, struct script_state* st, uint8 id);
+#endif
+#endif // PACKETVER >= 20260916
+
 #ifdef Pandas_FuncDefine_STORAGE_ADDITEM
 int32 storage_additem(map_session_data* sd, struct s_storage *stor, struct item *it, int32 amount, bool direct_creater = false);
 #endif // Pandas_FuncDefine_STORAGE_ADDITEM

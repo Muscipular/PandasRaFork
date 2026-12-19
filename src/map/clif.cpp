@@ -2303,6 +2303,9 @@ void clif_quitsave(int32 fd,map_session_data *sd) {
 		DIFF_TICK(gettick(), sd->canlog_tick) > battle_config.prevent_logout)
 		map_quit(sd);
 	else if (session_isValid(sd->fd)) {
+#if PACKETVER >= 20260916
+		storage_page_close(sd);
+#endif
 		//Disassociate session from player (session is deleted after this function was called)
 		//And set a timer to make him quit later.
 		session[sd->fd]->session_data = nullptr;
@@ -3284,7 +3287,11 @@ void clif_inventorylist( map_session_data *sd ){
 	int32 equip = 0;
 	int32 normal = 0;
 
-	storage_sortitem( sd->storage.u.items_inventory, ARRAYLENGTH( sd->storage.u.items_inventory ) );
+#if PACKETVER >= 20260916
+	// 这里排序的是仓库的共用数组，开仓时必须保留已下发的槽位。
+	if( sd->state.storage_flag != 1 && sd->state.storage_flag != 3 )
+#endif
+		storage_sortitem( sd->storage.u.items_inventory, ARRAYLENGTH( sd->storage.u.items_inventory ) );
 
 	for( int32 i = 0; i < MAX_INVENTORY; i++ ){
 		if( sd->inventory.u.items_inventory[i].nameid == 0 || sd->inventory_data[i] == nullptr ){
@@ -3375,6 +3382,10 @@ void clif_equiplist( map_session_data *sd ){
 void clif_storagelist( map_session_data* sd, const struct item* items, int32 items_length, const char *storename ){
 #if PACKETVER_RE_NUM >= 20180912 || PACKETVER_ZERO_NUM >= 20180919 || PACKETVER_MAIN_NUM >= 20181002
 	e_inventory_type type = INVTYPE_STORAGE;
+#if PACKETVER >= 20260916
+	if( sd->state.storage_flag == 2 )
+		type = INVTYPE_GUILD_STORAGE;
+#endif
 
 	clif_inventoryStart( sd, type, storename );
 #endif
@@ -3473,7 +3484,10 @@ void clif_cartlist( map_session_data *sd ){
 	int32 normal = 0;
 	int32 equip = 0;
 
-	storage_sortitem( sd->storage.u.items_cart, ARRAYLENGTH( sd->storage.u.items_cart ) );
+#if PACKETVER >= 20260916
+	if( sd->state.storage_flag != 1 && sd->state.storage_flag != 3 )
+#endif
+		storage_sortitem( sd->storage.u.items_cart, ARRAYLENGTH( sd->storage.u.items_cart ) );
 
 	for( int32 i = 0; i < MAX_CART; i++ ){
 		if( sd->cart.u.items_cart[i].nameid == 0 ){
@@ -5163,6 +5177,24 @@ void clif_tradeundo( const map_session_data& sd ){
 	clif_send( &packet, sizeof( packet ), &sd, SELF );
 }
 
+
+#if PACKETVER >= 20260916
+void clif_storage_page_counts( map_session_data& sd, uint8 first, uint8 second ){
+	PACKET_ZC_STORAGE_PAGE_COUNTS packet{};
+	packet.packetType = HEADER_ZC_STORAGE_PAGE_COUNTS;
+	packet.first = first;
+	packet.second = second;
+	clif_send( &packet, sizeof( packet ), &sd, SELF );
+}
+
+void clif_storage_page_result( map_session_data& sd, uint8 page, uint8 result ){
+	PACKET_ZC_STORAGE_PAGE_RESULT packet{};
+	packet.packetType = HEADER_ZC_STORAGE_PAGE_RESULT;
+	packet.page = page;
+	packet.result = result;
+	clif_send( &packet, sizeof( packet ), &sd, SELF );
+}
+#endif
 
 /// Updates storage total amount.
 /// 00f2 <current count>.W <max count>.W (ZC_NOTIFY_STOREITEM_COUNTINFO)
@@ -10232,6 +10264,22 @@ void clif_messagecolor_target(const block_list* bl, unsigned long color, const c
  * storage window without server's consent
  */
 void clif_refresh_storagewindow(map_session_data *sd) {
+#if PACKETVER >= 20260916
+	// 沿用本次开窗时的标签数量，独立单页仍对应原物理仓库。
+	if( sd->state.storage_flag == 1 || sd->state.storage_flag == 3 ){
+		auto& page = sd->storage_page;
+		if( !page.current )
+			return;
+		// 整屏刷新会关闭客户端仓库，等切仓结果确定后再同步窗口。
+		if( page.target ){
+			page.refresh_pending = true;
+			return;
+		}
+		page.refresh_pending = false;
+		clif_storage_page_counts( *sd, page.counts[0], page.counts[1] );
+		clif_storage_page_result( *sd, page.current, 0 );
+	}
+#endif
 	// Notify the client that the storage is open
 	if( sd->state.storage_flag == 1 ) {
 		storage_sortitem(sd->storage.u.items_storage, ARRAYLENGTH(sd->storage.u.items_storage));
@@ -14365,6 +14413,13 @@ void clif_parse_LocalBroadcast(int32 fd, map_session_data* sd)
 }
 
 
+#if PACKETVER >= 20260916
+static void clif_parse_StoragePageSelect( int32 fd, map_session_data* sd ){
+	const auto* packet = reinterpret_cast<const PACKET_CZ_STORAGE_PAGE_SELECT*>( RFIFOP( fd, 0 ) );
+	storage_page_select( sd, packet->page );
+}
+#endif
+
 /// Request to move an item from inventory to storage.
 /// 00f3 <index>.W <amount>.L (CZ_MOVE_ITEM_FROM_BODY_TO_STORE)
 /// 0364 <index>.W <amount>.L (CZ_MOVE_ITEM_FROM_BODY_TO_STORE2)
@@ -14484,6 +14539,10 @@ void clif_parse_CloseKafra(int32 fd, map_session_data *sd)
 		storage_guild_storageclose(sd);
 	else if( sd->state.storage_flag == 3 )
 		storage_premiumStorage_close(sd);
+#if PACKETVER >= 20260916
+	else if( sd->state.storage_flag == 0 )
+		storage_page_close(sd);
+#endif
 }
 
 
@@ -26688,6 +26747,9 @@ static int32 clif_parse(int32 fd)
 	if (session[fd]->flag.eof) {
 		if (sd) {
 			if (sd->state.autotrade) {
+#if PACKETVER >= 20260916
+				storage_page_close(sd);
+#endif
 				//Disassociate character from the socket connection.
 				session[fd]->session_data = nullptr;
 				sd->fd = 0;

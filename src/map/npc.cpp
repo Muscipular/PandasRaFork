@@ -2612,11 +2612,11 @@ bool npc_scriptcont(map_session_data* sd, int32 id, bool closing){
 	if(id != fake_nd->id) { // Not item script
 		if ((npc_checknear(sd, target)) == nullptr) {
 			bool skip_near_warning = false;
-#ifdef Pandas_ScriptCommand_GetInventoryList
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
 			if (sd->st && (sd->st->waiting_guild_storage || sd->st->waiting_premium_storage)) {
 				skip_near_warning = true;
 			}
-#endif // Pandas_ScriptCommand_GetInventoryList
+#endif
 			if (!skip_near_warning) {
 				ShowWarning("npc_scriptcont: failed npc_checknear test.\n");
 				return true;

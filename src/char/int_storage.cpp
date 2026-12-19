@@ -524,6 +524,14 @@ bool mapif_parse_StorageLoad(int32 fd) {
 	switch (type) {
 		case TABLE_INVENTORY: res = inventory_fromsql(cid, &stor); break;
 		case TABLE_STORAGE:
+#if PACKETVER >= 20260916
+			// 地图服按请求顺序匹配回执，未知仓库也要带原 ID 回复失败。
+			if (!interServerDb.exists(stor_id)) {
+				ShowError("Invalid storage with id %d\n", stor_id);
+				res = false;
+				break;
+			}
+#endif
 			res = storage_fromsql(aid, &stor);
 			break;
 		case TABLE_CART:      res = cart_fromsql(cid, &stor);      break;
@@ -559,8 +567,13 @@ bool mapif_parse_StorageLoad(int32 fd) {
 		case TABLE_STORAGE:
 			if (!interServerDb.exists(stor_id)) {
 				ShowError("Invalid storage with id %d\n", stor_id);
+#if PACKETVER >= 20260916
+				res = false;
+				break;
+#else
 				if (stor) aFree(stor);
 				return false;
+#endif
 			}
 			res = storage_fromsql(aid, stor);
 			break;
@@ -604,6 +617,12 @@ bool mapif_parse_StorageSave(int32 fd) {
 			res = inventory_tosql(cid, &stor) == 0;
 			break;
 		case TABLE_STORAGE:
+#if PACKETVER >= 20260916
+			if (!interServerDb.exists(stor.stor_id)) {
+				ShowError("Invalid storage with id %d\n", stor.stor_id);
+				break;
+			}
+#endif
 			res = storage_tosql(aid, &stor) == 0;
 			break;
 		case TABLE_CART:
@@ -635,8 +654,12 @@ bool mapif_parse_StorageSave(int32 fd) {
 		case TABLE_STORAGE:
 			if( !interServerDb.exists( stor->stor_id ) ){
 				ShowError( "Invalid storage with id %d\n", stor->stor_id );
+#if PACKETVER >= 20260916
+				break;
+#else
 				if (stor) aFree(stor);
 				return false;
+#endif
 			}
 			res = storage_tosql(aid, stor) == 0;
 			break;

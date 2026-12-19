@@ -2045,6 +2045,10 @@
 	parseable_packet( HEADER_CZ_MOVE_ITEM_TO_PERSONAL, sizeof( PACKET_CZ_MOVE_ITEM_TO_PERSONAL ), clif_parse_MoveFromKafraFav, 0 );
 #endif
 
+#if PACKETVER >= 20260916
+	parseable_packet( HEADER_CZ_STORAGE_PAGE_SELECT, sizeof( PACKET_CZ_STORAGE_PAGE_SELECT ), clif_parse_StoragePageSelect, 2 );
+#endif
+
 #ifdef Pandas_Extended_Vending
 	parseable_packet( HEADER_CZ_VEND_CATALOG_ACK, sizeof( PACKET_CZ_VEND_CATALOG_ACK ), clif_parse_VendCatalogAck, 0 );
 	parseable_packet( HEADER_CZ_VEND_SELECT, sizeof( PACKET_CZ_VEND_SELECT ), clif_parse_VendSelect, 0 );

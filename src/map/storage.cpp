@@ -3,6 +3,12 @@
 
 #include "storage.hpp"
 
+#if PACKETVER >= 20260916
+#include <algorithm>
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
+#include "npc.hpp"
+#endif
+#endif
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -57,6 +63,304 @@ const char *storage_getName(uint8 id) {
 bool storage_exists(uint8 id) {
 	return util::umap_find( storage_db, (uint16)id ) != nullptr;
 }
+
+#if PACKETVER >= 20260916
+static uint8 page_ids[200], page_count[2];
+static constexpr t_tick STORAGE_PAGE_TIMEOUT = 8000;
+
+void storage_page_catalog() {
+	// 重连后目录可能变化，不能在已打开的窗口里重新分配标签。
+	map_foreachpc([](map_session_data* sd, va_list) -> int32 {
+		if (sd->storage_page.current || sd->storage_page.timer != INVALID_TIMER)
+			storage_page_close(sd);
+		return 0;
+	});
+
+	bool seen[200] = {}, invalid[2] = {};
+	page_count[0] = page_count[1] = 0;
+	for (const auto& entry : storage_db) {
+		const auto& stor = *entry.second;
+		uint8 number = stor.page;
+		if (!number || number == 100 || number >= 200)
+			continue;
+		const int group = number / 100;
+		if (seen[number] || !stor.max_num || stor.max_num > MAX_STORAGE || !stor.table[0])
+			invalid[group] = true;
+		for (const auto& other : storage_db) {
+			if (other.first != entry.first && strcmpi(stor.table, other.second->table) == 0)
+				invalid[group] = true;
+		}
+		seen[number] = true;
+		page_ids[number] = stor.id;
+		page_count[group] = std::max<uint8>(page_count[group], number % 100);
+	}
+	for (int group = 0; group < 2; ++group) {
+		for (int i = 1; i <= page_count[group]; ++i)
+			if (!seen[group * 100 + i])
+				invalid[group] = true;
+		if (invalid[group]) {
+			ShowError("Invalid storage page group %d. Check Page, Table and Max in inter_server.yml.\n", group + 1);
+			page_count[group] = 0;
+		}
+	}
+}
+
+static uint8 storage_page_count(const map_session_data* sd, int group) {
+	int64 count = pc_readreg2(sd, group ? "#NYANG_STORAGE_COUNT" : "#KAFRA_STORAGE_COUNT");
+	return static_cast<uint8>(std::min<int64>(page_count[group], std::max<int64>(group ? 0 : 1, count)));
+}
+
+static void storage_page_open(map_session_data* sd, const s_storage& stor) {
+	auto& page = sd->storage_page;
+	auto& counts = page.counts;
+	counts[0] = storage_page_count(sd, 0);
+	counts[1] = storage_page_count(sd, 1);
+	auto entry = storage_db.find(stor.stor_id);
+	uint8 number = entry == storage_db.end() ? 0 : entry->second->page;
+	int group = number > 100;
+	page.mode = (stor.state.get ? STOR_MODE_GET : 0) | (stor.state.put ? STOR_MODE_PUT : 0);
+	if (!number || number == 100 || number >= 200 || number % 100 > counts[group]) {
+		// 脚本直开的独立单页只借用首个显示号，绝不据此重新查找物理仓库。
+		counts[group] = 1;
+		counts[!group] = 0;
+		number = group ? 101 : 1;
+	}
+	page.current = number;
+	page.last_change = gettick();
+	clif_storage_page_counts(*sd, counts[0], counts[1]);
+	clif_storage_page_result(*sd, number, 0);
+}
+
+static TIMER_FUNC(storage_page_timeout);
+
+static void storage_page_finish(map_session_data* sd, bool failed) {
+	auto& page = sd->storage_page;
+	if (page.timer != INVALID_TIMER)
+		delete_timer(page.timer, storage_page_timeout);
+	// 只有替换扩展仓缓存才会异步等待。取消时保留脏数据，忽略迟到的保存回执。
+	if (page.target_id && sd->premiumStorage.stor_id != page.target_id) {
+		if (!page.load[1])
+			page.save[1] = 0;
+		page.load[1] = 0;
+	}
+	page.timer = INVALID_TIMER;
+	page.target = page.target_id = 0;
+	if (failed && page.current) {
+		clif_storage_page_result(*sd, page.current, 2);
+		if (page.refresh_pending)
+			clif_refresh_storagewindow(sd);
+	}
+}
+
+static TIMER_FUNC(storage_page_timeout) {
+	map_session_data* sd = map_id2sd(id);
+	if (sd && sd->storage_page.timer == tid) {
+		sd->storage_page.timer = INVALID_TIMER;
+		storage_page_finish(sd, true);
+	}
+	return 0;
+}
+
+void storage_page_cancel(map_session_data* sd, bool quitting) {
+	auto& page = sd->storage_page;
+	if (page.timer != INVALID_TIMER)
+		storage_page_finish(sd, false);
+	if (page.current && sd->storage.type == TABLE_STORAGE)
+		sd->storage.state.get = sd->storage.state.put = 1;
+	page.current = page.counts[0] = page.counts[1] = 0;
+	page.refresh_pending = false;
+	page.mode = STOR_MODE_ALL;
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
+	if (quitting && page.script_rid) {
+		page.load[1] = 0;
+		if (page.script_rid == sd->id)
+			page.script_id = 0;
+		storage_page_loaded(sd, nullptr);
+	}
+#endif
+}
+
+void storage_page_close(map_session_data* sd) {
+	if (sd->state.storage_flag == 1)
+		storage_storageclose(sd);
+	else if (sd->state.storage_flag == 3)
+		storage_premiumStorage_close(sd);
+	else
+		storage_page_cancel(sd);
+}
+
+static bool storage_page_busy(const map_session_data* sd) {
+	return sd->state.trading || sd->state.vending || sd->state.buyingstore || sd->state.prevend ||
+		sd->state.autotrade || sd->state.banking || sd->state.callshop;
+}
+
+static bool storage_page_allowed(const map_session_data* sd, uint16 number) {
+	const auto& page = sd->storage_page;
+	int group = page.current / 100;
+	return number / 100 == group && number % 100 != 0 && number % 100 <= page.counts[group] &&
+		number % 100 <= storage_page_count(sd, group);
+}
+
+// 目标数据和权限就绪后才替换共用缓存。首开仍走原扩展仓入口。
+static void storage_page_commit(map_session_data* sd, const s_storage& data) {
+	auto& page = sd->storage_page;
+	uint8 id = page.target_id;
+	auto& stor = id ? sd->premiumStorage : sd->storage;
+	auto entry = storage_db.find(id);
+	if (!sd->state.active || !pc_can_give_items(sd) || (page.target && storage_page_busy(sd)) ||
+		entry == storage_db.end() || data.id != sd->status.account_id || data.type != TABLE_STORAGE ||
+		data.stor_id != id || data.max_amount > MAX_STORAGE || data.lock ||
+		(page.target && id && data.max_amount != entry->second->max_num) ||
+		(&stor != &data && (stor.dirty || data.dirty || data.status)) ||
+		(page.target ? (!storage_page_allowed(sd, page.target) || page_ids[page.target] != id ||
+			(sd->state.storage_flag != 1 && sd->state.storage_flag != 3)) : sd->state.storage_flag != 0)) {
+		storage_page_finish(sd, true);
+		return;
+	}
+	if (&stor != &data)
+		stor = data;
+	stor.state.get = (page.mode & STOR_MODE_GET) != 0;
+	stor.state.put = (page.mode & STOR_MODE_PUT) != 0;
+	uint8 target = page.target;
+	storage_page_finish(sd, false);
+	if (!target) {
+		storage_premiumStorage_open(sd);
+		return;
+	}
+	if (id && sd->state.storage_flag == 1)
+		sd->storage.state.get = sd->storage.state.put = 1;
+	sd->state.storage_flag = id ? 3 : 1;
+	page.current = target;
+	page.last_change = gettick();
+	if (page.refresh_pending)
+		return clif_refresh_storagewindow(sd);
+	storage_sortitem(stor.u.items_storage, ARRAYLENGTH(stor.u.items_storage));
+	clif_storage_page_result(*sd, target, 0);
+	clif_storagelist(sd, stor.u.items_storage, ARRAYLENGTH(stor.u.items_storage), storage_getName(id));
+	clif_updatestorageamount(*sd, stor.amount, stor.max_amount);
+}
+
+static bool storage_page_prepare(map_session_data* sd) {
+	auto& page = sd->storage_page;
+	uint8 id = page.target_id;
+	auto& stor = id ? sd->premiumStorage : sd->storage;
+	if (stor.stor_id == id) {
+		storage_page_commit(sd, stor);
+		return sd->state.storage_flag != 0;
+	}
+	if (stor.dirty || !intif_storage_request(sd, TABLE_STORAGE, id, page.mode)) {
+		storage_page_finish(sd, true);
+		return false;
+	}
+	return true;
+}
+
+void storage_page_saved(map_session_data* sd, bool success) {
+	auto& page = sd->storage_page;
+	if (page.timer == INVALID_TIMER || page.load[1])
+		return;
+	if (!success || sd->premiumStorage.dirty)
+		storage_page_finish(sd, true);
+	else
+		storage_page_prepare(sd);
+}
+
+static bool storage_page_begin(map_session_data* sd, uint8 id, uint8 target, uint8 mode) {
+	auto& page = sd->storage_page;
+	const bool replace = id && sd->premiumStorage.stor_id != id;
+	if (replace && page.load[1])
+		return false;
+	page.target = target;
+	page.target_id = id;
+	page.mode = mode;
+	if (replace)
+		page.timer = add_timer(gettick() + STORAGE_PAGE_TIMEOUT, storage_page_timeout, sd->id, 0);
+
+	// 沿用退出仓库时的保存策略，不清空窗口。只有被覆盖的缓存必须等保存成功。
+	const bool save_normal = target && sd->state.storage_flag == 1 && sd->storage.dirty;
+	if (save_normal)
+		storage_storage_quit(sd, 0);
+	if (sd->premiumStorage.dirty && (replace || sd->state.storage_flag == 3)
+		&& !(save_normal && (save_settings & CHARSAVE_STORAGE)))
+		storage_premiumStorage_quit(sd);
+	if (!replace || !sd->premiumStorage.dirty)
+		return storage_page_prepare(sd);
+	if (!page.save[1]) {
+		storage_page_finish(sd, true);
+		return false;
+	}
+	return true;
+}
+
+void storage_page_select(map_session_data* sd, uint16 number) {
+	auto& page = sd->storage_page;
+	if (!page.current || page.timer != INVALID_TIMER || (sd->state.storage_flag != 1 && sd->state.storage_flag != 3))
+		return;
+	if (number == page.current)
+		return clif_storage_page_result(*sd, page.current, 3);
+	if (!storage_page_allowed(sd, number))
+		return clif_storage_page_result(*sd, page.current, 5);
+	if (DIFF_TICK(gettick(), page.last_change) < 500)
+		return clif_storage_page_result(*sd, page.current, 4);
+	uint8 id = page_ids[number];
+	if (storage_page_busy(sd) || (id && id != sd->premiumStorage.stor_id && page.load[1]))
+		return clif_storage_page_result(*sd, page.current, 1);
+	if (!pc_can_give_items(sd) || !storage_exists(id) || !chrif_isconnected())
+		return clif_storage_page_result(*sd, page.current, 2);
+	storage_page_begin(sd, id, static_cast<uint8>(number), page.mode);
+}
+
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
+static TIMER_FUNC(storage_query_timeout) {
+	map_session_data* sd = map_id2sd(id);
+	if (sd && sd->storage_page.query_timer == tid) {
+		sd->storage_page.query_timer = INVALID_TIMER;
+		sd->storage_page.load[1] = 0;
+		storage_page_loaded(sd, nullptr);
+	}
+	return 0;
+}
+
+bool storage_page_query(map_session_data* sd, script_state* st, uint8 id) {
+	auto& page = sd->storage_page;
+	if (page.timer != INVALID_TIMER || page.load[1] || !st->rid || !intif_storage_request(sd, TABLE_STORAGE, id, STOR_MODE_ALL))
+		return false;
+	page.script_rid = st->rid;
+	page.script_id = st->id;
+	page.query_timer = add_timer(gettick() + STORAGE_PAGE_TIMEOUT, storage_query_timeout, sd->id, 0);
+	return true;
+}
+#endif
+
+void storage_page_loaded(map_session_data* sd, s_storage* data) {
+	auto& page = sd->storage_page;
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
+	if (page.script_rid) {
+		// 只在 RERUNLINE 执行期间借用查询结果，不写入正在使用的扩展仓。
+		map_session_data* owner = map_id2sd(page.script_rid);
+		page.script_rid = 0;
+		if (page.query_timer != INVALID_TIMER)
+			delete_timer(page.query_timer, storage_query_timeout);
+		page.query_timer = INVALID_TIMER;
+		if (owner && owner->npc_id && owner->st && owner->st->id == page.script_id &&
+			owner->st->waiting_premium_storage && owner->st->state == RERUNLINE) {
+			int32 aid = sd->id;
+			page.query_result = data;
+			npc_scriptcont(owner, owner->npc_id, false);
+			if (map_id2sd(aid) == sd)
+				page.query_result = nullptr;
+		}
+		return;
+	}
+#endif
+	if (page.timer == INVALID_TIMER)
+		return;
+	if (!data)
+		storage_page_finish(sd, true);
+	else
+		storage_page_commit(sd, *data);
+}
+#endif // PACKETVER >= 20260916
 
 /**
  * Storage item comparator (for qsort)
@@ -137,6 +441,10 @@ int32 storage_storageopen(map_session_data *sd)
 {
 	nullpo_ret(sd);
 
+#if PACKETVER >= 20260916
+	if (sd->storage_page.timer != INVALID_TIMER || sd->storage.type != TABLE_STORAGE)
+		return 1;
+#endif
 	if(sd->state.storage_flag)
 		return 1; //Already open?
 
@@ -147,6 +455,9 @@ int32 storage_storageopen(map_session_data *sd)
 
 	sd->state.storage_flag = 1;
 	storage_sortitem(sd->storage.u.items_storage, ARRAYLENGTH(sd->storage.u.items_storage));
+#if PACKETVER >= 20260916
+	storage_page_open(sd, sd->storage);
+#endif
 	clif_storagelist(sd, sd->storage.u.items_storage, ARRAYLENGTH(sd->storage.u.items_storage), storage_getName(0));
 	clif_updatestorageamount(*sd, sd->storage.amount, sd->storage.max_amount);
 
@@ -278,6 +589,8 @@ int32 storage_additem(map_session_data* sd, struct s_storage *stor, struct item 
 				stor->dirty = true;
 #ifdef Pandas_Fix_Storage_DirtyFlag_Override
 				stor->dirty_when_saving = true;
+#elif PACKETVER >= 20260916
+				sd->storage_page.invalidate_switch_save(stor->stor_id);
 #endif // Pandas_Fix_Storage_DirtyFlag_Override
 #ifdef Pandas_FuncDefine_STORAGE_ADDITEM
 				if( direct_creater )
@@ -311,6 +624,8 @@ int32 storage_additem(map_session_data* sd, struct s_storage *stor, struct item 
 	stor->dirty = true;
 #ifdef Pandas_Fix_Storage_DirtyFlag_Override
 	stor->dirty_when_saving = true;
+#elif PACKETVER >= 20260916
+	sd->storage_page.invalidate_switch_save(stor->stor_id);
 #endif // Pandas_Fix_Storage_DirtyFlag_Override
 #ifdef Pandas_FuncDefine_STORAGE_ADDITEM
 	if( direct_creater )
@@ -331,6 +646,10 @@ int32 storage_additem(map_session_data* sd, struct s_storage *stor, struct item 
  */
 int32 storage_delitem(map_session_data* sd, struct s_storage *stor, int32 index, int32 amount)
 {
+#if PACKETVER >= 20260916
+	const bool visible = (sd->state.storage_flag == 1 && stor == &sd->storage) ||
+		(sd->state.storage_flag == 3 && stor == &sd->premiumStorage);
+#endif
 	if( stor->u.items_storage[index].nameid == 0 || stor->u.items_storage[index].amount < amount )
 		return 1;
 
@@ -338,16 +657,26 @@ int32 storage_delitem(map_session_data* sd, struct s_storage *stor, int32 index,
 	stor->dirty = true;
 #ifdef Pandas_Fix_Storage_DirtyFlag_Override
 	stor->dirty_when_saving = true;
+#elif PACKETVER >= 20260916
+	sd->storage_page.invalidate_switch_save(stor->stor_id);
 #endif // Pandas_Fix_Storage_DirtyFlag_Override
 
 	if( stor->u.items_storage[index].amount == 0 ) {
 		memset(&stor->u.items_storage[index],0,sizeof(stor->u.items_storage[0]));
 		stor->amount--;
+#if PACKETVER >= 20260916
+		if (visible)
+#else
 		if( sd->state.storage_flag == 1 || sd->state.storage_flag == 3 )
+#endif
 			clif_updatestorageamount(*sd, stor->amount, stor->max_amount);
 	}
 
+#if PACKETVER >= 20260916
+	if (visible)
+#else
 	if( sd->state.storage_flag == 1 || sd->state.storage_flag == 3 )
+#endif
 		clif_storageitemremoved( *sd, index, amount );
 
 	return 0;
@@ -367,6 +696,10 @@ void storage_storageadd(map_session_data* sd, struct s_storage *stor, int32 inde
 
 	nullpo_retv(sd);
 
+#if PACKETVER >= 20260916
+	if (sd->storage_page.target)
+		return;
+#endif
 	result = storage_canAddItem(stor, index, sd->inventory.u.items_inventory, amount, MAX_INVENTORY);
 	if (result == STORAGE_ADD_INVALID)
 		return;
@@ -409,6 +742,10 @@ void storage_storageget(map_session_data *sd, struct s_storage *stor, int32 inde
 
 	nullpo_retv(sd);
 
+#if PACKETVER >= 20260916
+	if (sd->storage_page.target)
+		return;
+#endif
 	result = storage_canGetItem(stor, index, amount);
 	if (result != STORAGE_ADD_OK)
 		return;
@@ -441,6 +778,10 @@ void storage_storageaddfromcart(map_session_data *sd, struct s_storage *stor, in
 	enum e_storage_add result;
 	nullpo_retv(sd);
 
+#if PACKETVER >= 20260916
+	if (sd->storage_page.target)
+		return;
+#endif
 	if (sd->state.prevend) {
 		return;
 	}
@@ -488,6 +829,10 @@ void storage_storagegettocart(map_session_data* sd, struct s_storage *stor, int3
 
 	nullpo_retv(sd);
 
+#if PACKETVER >= 20260916
+	if (sd->storage_page.target)
+		return;
+#endif
 	if (sd->state.prevend) {
 		return;
 	}
@@ -534,6 +879,10 @@ void storage_storageclose(map_session_data *sd)
 {
 	nullpo_retv(sd);
 
+#if PACKETVER >= 20260916
+	if (sd->storage_page.current)
+		storage_page_cancel(sd);
+#endif
 	if (sd->storage.dirty) {
 		if (save_settings&CHARSAVE_STORAGE)
 			chrif_save(sd, CSAVE_INVENTORY|CSAVE_CART);
@@ -1243,16 +1592,23 @@ void storage_premiumStorage_open(map_session_data *sd) {
 	if (sd->state.connect_new) {
 		return;
 	}
+#endif // Pandas_ScriptCommand_GetInventoryList
 
+#if PACKETVER < 20260916
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
 	if (sd->st && sd->npc_id) {
 		if (sd->st->waiting_premium_storage && sd->st->state == RERUNLINE) {
 			return;
 		}
 	}
-#endif // Pandas_ScriptCommand_GetInventoryList
+#endif
+#endif
 
 	sd->state.storage_flag = 3;
 	storage_sortitem(sd->premiumStorage.u.items_storage, ARRAYLENGTH(sd->premiumStorage.u.items_storage));
+#if PACKETVER >= 20260916
+	storage_page_open(sd, sd->premiumStorage);
+#endif
 	clif_storagelist(sd, sd->premiumStorage.u.items_storage, ARRAYLENGTH(sd->premiumStorage.u.items_storage), storage_getName(sd->premiumStorage.stor_id));
 	clif_updatestorageamount(*sd, sd->premiumStorage.amount, sd->premiumStorage.max_amount);
 }
@@ -1282,8 +1638,23 @@ bool storage_premiumStorage_load(map_session_data *sd, uint8 num, uint8 mode) {
 		return 0;
 	}
 
+#if PACKETVER >= 20260916
+	if (sd->storage_page.timer != INVALID_TIMER)
+		return false;
+	if (num == 0) {
+		if (sd->storage.type != TABLE_STORAGE)
+			return false;
+		sd->storage.state.put = (mode & STOR_MODE_PUT) != 0;
+		sd->storage.state.get = (mode & STOR_MODE_GET) != 0;
+		return storage_storageopen(sd) == 0;
+	}
+#endif
 	if (sd->premiumStorage.stor_id != num)
+#if PACKETVER >= 20260916
+		return storage_page_begin(sd, num, 0, mode);
+#else
 		return intif_storage_request(sd, TABLE_STORAGE, num, mode);
+#endif
 	else {
 		sd->premiumStorage.state.put = (mode&STOR_MODE_PUT) ? 1 : 0;
 		sd->premiumStorage.state.get = (mode&STOR_MODE_GET) ? 1 : 0;
@@ -1311,6 +1682,9 @@ void storage_premiumStorage_save(map_session_data *sd) {
 void storage_premiumStorage_close(map_session_data *sd) {
 	nullpo_retv(sd);
 
+#if PACKETVER >= 20260916
+	storage_page_cancel(sd);
+#endif
 	if (sd->premiumStorage.dirty) {
 		if (save_settings&CHARSAVE_STORAGE)
 			chrif_save(sd, CSAVE_INVENTORY|CSAVE_CART);

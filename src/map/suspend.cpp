@@ -413,6 +413,9 @@ void suspend_active(map_session_data* sd, e_suspend_mode smode) {
 	if (sd->state.trading)
 		trade_tradecancel(sd);
 
+#if PACKETVER >= 20260916
+	storage_page_cancel(sd);
+#endif
 	if (sd->state.storage_flag == 1)
 		storage_storage_quit(sd, 0);
 	else if (sd->state.storage_flag == 2)

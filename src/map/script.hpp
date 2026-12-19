@@ -472,10 +472,10 @@ struct script_state {
 #ifdef Pandas_ScriptCommand_UnlockCmd
 	unsigned unlockcmd : 1;
 #endif // Pandas_ScriptCommand_UnlockCmd
-#ifdef Pandas_ScriptCommand_GetInventoryList
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
 	unsigned waiting_premium_storage : 1;
 	unsigned waiting_guild_storage : 1;
-#endif // Pandas_ScriptCommand_GetInventoryList
+#endif
 	unsigned op2ref : 1;// used by op_2
 	unsigned npc_item_flag : 1;
 	unsigned mes_active : 1;  // Store if invoking character has a NPC dialog box open.

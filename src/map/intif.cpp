@@ -4,9 +4,10 @@
 #include "intif.hpp"
 
 #include <cstdlib>
-#ifdef Pandas_Extended_Vending
+#if PACKETVER >= 20260916 || defined(Pandas_Extended_Vending)
 #include <deque>
 #include <map>
+#include <tuple>
 #endif
 
 #include <common/malloc.hpp>
@@ -1553,14 +1554,14 @@ int32 intif_parse_LoadGuildStorage(int32 fd)
 
 	memcpy(gstor,RFIFOP(fd,13 + packet_offset),sizeof(struct s_storage));
 
-#ifdef Pandas_ScriptCommand_GetInventoryList
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
 	if (sd && sd->st && sd->npc_id) {
 		if (sd->st->waiting_guild_storage && sd->st->state == RERUNLINE) {
 			npc_scriptcont(sd, sd->npc_id, false);
 			return 1;
 		}
 	}
-#endif // Pandas_ScriptCommand_GetInventoryList
+#endif
 	if( flag )
 		storage_guild_storageopen(sd);
 
@@ -3491,6 +3492,50 @@ void vending_storage_disconnect() {
 }
 #endif
 
+#if PACKETVER >= 20260916
+// 角色服在同一连接上同步处理请求。关窗、超时和重登只撤销玩家持有的序号，
+// 旧请求仍占据自己的回执位置，直到收到应答或连接断开。
+static std::map<std::tuple<uint32, uint8, bool>, std::deque<uint64>> storage_requests;
+
+static void intif_storage_track(const map_session_data* sd, uint8 id, bool save) {
+	static uint64 serial = 0;
+	auto& ticket = save ? sd->storage_page.save[id != 0] : sd->storage_page.load[id != 0];
+#ifndef Pandas_Fix_Storage_DirtyFlag_Override
+	if (save)
+		sd->storage_page.switch_save[id != 0] = sd->storage_page.target != 0;
+#endif
+	ticket = ++serial;
+	storage_requests[{sd->status.account_id, id, save}].push_back(ticket);
+}
+
+static bool intif_storage_match(map_session_data* sd, uint32 aid, uint8 id, bool save) {
+	auto it = storage_requests.find({aid, id, save});
+	if (it == storage_requests.end())
+		return false;
+	const uint64 serial = it->second.front();
+	it->second.pop_front();
+	if (it->second.empty())
+		storage_requests.erase(it);
+	if (!sd)
+		return false;
+	auto& ticket = save ? sd->storage_page.save[id != 0] : sd->storage_page.load[id != 0];
+	if (ticket != serial)
+		return false;
+	ticket = 0;
+	return true;
+}
+
+void intif_storage_disconnect() {
+	storage_requests.clear();
+	map_foreachpc([](map_session_data* sd, va_list) -> int32 {
+		auto& page = sd->storage_page;
+		page.save[0] = page.save[1] = page.load[0] = page.load[1] = 0;
+		storage_page_loaded(sd, nullptr);
+		return 0;
+	});
+}
+#endif // PACKETVER >= 20260916
+
 /**
  * Receive inventory/cart/storage data for player
  * IZ 0x388a <size>.W <type>.B <account_id>.L <result>.B <storage>.?B
@@ -3529,6 +3574,31 @@ static bool intif_parse_StorageReceived(int32 fd)
 			}
 		} else if (sd && sd->exvend.phase == e_vend_phase::loading) {
 			return false;
+		}
+	}
+#endif
+
+#if PACKETVER >= 20260916
+	if (type == TABLE_STORAGE) {
+		if (packet_len != 10 + packet_offset + sz_stor) {
+			ShowError("Invalid storage reply length (AID: %u).\n", account_id);
+			set_eof(fd);
+			return false;
+		}
+		uint8 id = RFIFOB(fd, 10 + packet_offset + offsetof(s_storage, stor_id));
+		if (!intif_storage_match(sd, account_id, id, false))
+			return false;
+		if (id) {
+			// 脚本恢复执行时可能继续收发封包，不能让它直接引用接收缓冲区。
+			std::unique_ptr<s_storage> data;
+			if (RFIFOB(fd, 9 + packet_offset)) {
+				data = std::make_unique<s_storage>();
+				memcpy(data.get(), RFIFOP(fd, 10 + packet_offset), sz_stor);
+				if (data->type != TABLE_STORAGE || data->id != account_id || data->max_amount > MAX_STORAGE)
+					data.reset();
+			}
+			storage_page_loaded(sd, data.get());
+			return true;
 		}
 	}
 #endif
@@ -3669,7 +3739,8 @@ static bool intif_parse_StorageReceived(int32 fd)
 	return true;
 }
 
-#ifdef Pandas_ScriptCommand_GetInventoryList
+#if PACKETVER < 20260916
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
 // 在 intif_parse_StorageReceived 之后继续等待扩充仓库数据的脚本.
 static bool intif_parse_StorageReceived_hook(int32 fd) {
 	bool result = intif_parse_StorageReceived(fd);
@@ -3691,7 +3762,8 @@ static bool intif_parse_StorageReceived_hook(int32 fd) {
 
 	return result;
 }
-#endif // Pandas_ScriptCommand_GetInventoryList
+#endif
+#endif
 
 /**
  * Save inventory/cart/storage data for a player
@@ -3718,6 +3790,16 @@ static void intif_parse_StorageSaved(int32 fd)
 			return;
 		}
 		if (type == TABLE_CART && RFIFOB(fd, 6) && sd && sd->exvend.phase != e_vend_phase::idle)
+			return;
+	}
+#endif
+#if PACKETVER >= 20260916
+	map_session_data* owner = nullptr;
+	if (RFIFOB(fd, 7) == TABLE_STORAGE) {
+		uint32 aid = RFIFOL(fd, 2);
+		uint8 id = RFIFOB(fd, 8);
+		owner = map_id2sd(aid);
+		if (!intif_storage_match(owner, aid, id, true) || (id && owner->premiumStorage.stor_id != id))
 			return;
 	}
 #endif
@@ -3772,6 +3854,10 @@ static void intif_parse_StorageSaved(int32 fd)
 		}
 	} else
 		ShowError("Failed to save inventory/cart/storage data (AID: %d, type: %d).\n", RFIFOL(fd, 2), RFIFOB(fd, 7));
+#if PACKETVER >= 20260916
+	if (owner && RFIFOB(fd, 8))
+		storage_page_saved(owner, RFIFOB(fd, 6) != 0);
+#endif
 }
 
 /**
@@ -3798,10 +3884,16 @@ void intif_parse_StorageInfo_recv(int32 fd) {
 		safestrncpy( storage->table, ptr->table, sizeof( storage->table ) );
 		storage->max_num = ptr->max_num;
 		storage->id = ptr->id;
+#if PACKETVER >= 20260916
+		storage->page = ptr->page;
+#endif
 
 		storage_db[storage->id] = storage;
 	}
 
+#if PACKETVER >= 20260916
+	storage_page_catalog();
+#endif
 	if (battle_config.etc_log)
 		ShowInfo("Received '" CL_WHITE PRIdPTR CL_RESET "' storage info from inter-server.\n", storage_db.size());
 }
@@ -3831,6 +3923,10 @@ bool intif_storage_request( const map_session_data* sd, enum storage_type type, 
 	if (type == TABLE_CART)
 		vending_requests[{sd->status.account_id, 0}].push_back({
 			sd->exvend.phase == e_vend_phase::loading ? sd->exvend.request : 0, {}});
+#endif
+#if PACKETVER >= 20260916
+	if (type == TABLE_STORAGE)
+		intif_storage_track(sd, stor_id, false);
 #endif
 	WFIFOSET(inter_fd, 13);
 	return true;
@@ -3862,6 +3958,10 @@ bool intif_storage_save( const map_session_data* sd, s_storage* stor )
 			vending_track_save(trade.store);
 		vending_requests[{sd->status.account_id, static_cast<uint8>(stor->type)}].push_back({request, trade});
 	}
+#endif
+#if PACKETVER >= 20260916
+	if (stor->type == TABLE_STORAGE)
+		intif_storage_track(sd, stor->stor_id, true);
 #endif
 #ifdef Pandas_Fix_Storage_DirtyFlag_Override
 	// 保存请求发出后, 若期间又有增删改操作, 对应路径会重新将该标记置为 true.
@@ -4103,11 +4203,11 @@ int32 intif_parse(int32 fd)
 	case 0x3883:	intif_parse_DeletePetOk(fd); break;
 
 	// Storage
-#ifndef Pandas_ScriptCommand_GetInventoryList
-	case 0x388a:	intif_parse_StorageReceived(fd); break;
-#else
+#if PACKETVER < 20260916 && (defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo))
 	case 0x388a:	intif_parse_StorageReceived_hook(fd); break;
-#endif // Pandas_ScriptCommand_GetInventoryList
+#else
+	case 0x388a:	intif_parse_StorageReceived(fd); break;
+#endif
 	case 0x388b:	intif_parse_StorageSaved(fd); break;
 	case 0x388c:	intif_parse_StorageInfo_recv(fd); break;
 

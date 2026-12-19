@@ -911,6 +911,11 @@ const std::string InterServerDatabase::getDefaultLocation(){
 	return std::string(conf_path) + "/" + cfgFile;
 }
 
+#if PACKETVER >= 20260916
+// 目录用原始容量校验标签分组，实际读写仍沿用角色服修正后的容量。
+static uint16 storage_configured_max[UINT8_MAX + 1];
+#endif
+
 /**
  * Reads and parses an entry from the inter_server.
  * @param node: YAML node containing the entry.
@@ -923,10 +928,23 @@ uint64 InterServerDatabase::parseBodyNode( const ryml::NodeRef& node ){
 		return 0;
 	}
 
+#if PACKETVER >= 20260916
+	if( id > UINT8_MAX ){
+		this->invalidWarning( node, "Storage ID %u exceeds the storage ID limit.\n", id );
+		return 0;
+	}
+#endif
 	auto storage_table = this->find( id );
 	bool existing = storage_table != nullptr;
 
 	if( !existing ){
+#if PACKETVER >= 20260916
+		if( (this->size() + 1) * sizeof(s_storage_table) + 6 > UINT16_MAX ){
+			this->invalidWarning( node, "Storage directory exceeds the packet size limit.\n" );
+			return 0;
+		}
+		storage_configured_max[id] = MAX_STORAGE;
+#endif
 		if( !this->nodesExist( node, { "Name", "Table" } ) ){
 			return 0;
 		}
@@ -963,6 +981,9 @@ uint64 InterServerDatabase::parseBodyNode( const ryml::NodeRef& node ){
 			return 0;
 		}
 
+#if PACKETVER >= 20260916
+		storage_configured_max[id] = max;
+#endif
 #ifdef Pandas_Fix_INTER_SERVER_DB_Field_Verify
 		if (max > MAX_STORAGE) {
 			this->invalidWarning(node, "Node \"Max\" value is exceeds MAX_STORAGE, defaulting to MAX_STORAGE(%d).\n", MAX_STORAGE);
@@ -976,6 +997,27 @@ uint64 InterServerDatabase::parseBodyNode( const ryml::NodeRef& node ){
 			storage_table->max_num = MAX_STORAGE;
 		}
 	}
+
+#if PACKETVER >= 20260916
+	if( this->nodeExists( node, "Page" ) ){
+		std::string value;
+
+		storage_table->page = 0;
+		if( !node["Page"].has_val() ){
+			this->invalidWarning( node, "Invalid storage Page, defaulting to 0.\n" );
+		}else if( this->asString( node, "Page", value ) ){
+			// 避免 YAML 整数转换溢出后将非法值映射到有效页号。
+			const auto page = std::strtoul( value.c_str(), nullptr, 10 );
+			if( value.empty() || value.find_first_not_of( "0123456789" ) != std::string::npos || page == 100 || page > 199 ){
+				this->invalidWarning( node, "Invalid storage Page \"%s\", defaulting to 0.\n", value.c_str() );
+			}else{
+				storage_table->page = static_cast<uint8>( page );
+			}
+		}
+	}else if( !existing ){
+		storage_table->page = id == 0 ? 1 : 0;
+	}
+#endif
 
 	if( !existing ){
 		this->put( storage_table->id, storage_table );
@@ -1080,6 +1122,9 @@ void inter_Storage_sendInfo(int32 fd) {
 #endif // Pandas_Unlock_Storage_Capacity_Limit
 	for( auto storage : interServerDb ){
 		memcpy(WFIFOP(fd, offset), storage.second.get(), size);
+#if PACKETVER >= 20260916
+		WFIFOW(fd, offset + offsetof(s_storage_table, max_num)) = storage_configured_max[storage.first];
+#endif
 		offset += size;
 	}
 	WFIFOSET(fd, len);

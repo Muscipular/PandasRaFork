@@ -1255,6 +1255,36 @@ struct ZC_STORE_ITEMLIST_EQUIP {
 	struct EQUIPITEM_INFO list[MAX_ITEMLIST];
 } __attribute__((packed));
 
+#if PACKETVER >= 20260916
+struct PACKET_ZC_STORAGE_PAGE_COUNTS {
+	uint16 packetType;
+	uint16 reserved;
+	int16 first;
+	int16 second;
+} __attribute__((packed));
+DEFINE_PACKET_HEADER(ZC_STORAGE_PAGE_COUNTS, 0x0c71);
+
+struct PACKET_CZ_STORAGE_PAGE_SELECT {
+	uint16 packetType;
+	uint16 page;
+} __attribute__((packed));
+DEFINE_PACKET_HEADER(CZ_STORAGE_PAGE_SELECT, 0x0c72);
+
+struct PACKET_ZC_STORAGE_PAGE_RESULT {
+	uint16 packetType;
+	uint8 page;
+	uint8 reserved;
+	uint8 result;
+} __attribute__((packed));
+DEFINE_PACKET_HEADER(ZC_STORAGE_PAGE_RESULT, 0x0c73);
+
+static_assert(sizeof(PACKET_ZC_STORAGE_PAGE_COUNTS) == 8 && offsetof(PACKET_ZC_STORAGE_PAGE_COUNTS, first) == 4
+	&& offsetof(PACKET_ZC_STORAGE_PAGE_COUNTS, second) == 6);
+static_assert(sizeof(PACKET_CZ_STORAGE_PAGE_SELECT) == 4 && offsetof(PACKET_CZ_STORAGE_PAGE_SELECT, page) == 2);
+static_assert(sizeof(PACKET_ZC_STORAGE_PAGE_RESULT) == 5 && offsetof(PACKET_ZC_STORAGE_PAGE_RESULT, page) == 2
+	&& offsetof(PACKET_ZC_STORAGE_PAGE_RESULT, result) == 4);
+#endif
+
 #ifdef Pandas_Extended_Vending
 #if !(PACKETVER_MAIN_NUM >= 20200916 || PACKETVER_RE_NUM >= 20200723 || PACKETVER_ZERO_NUM >= 20221024)
 #error "Pandas_Extended_Vending requires Caravan V2 packets 0x0B3D, 0x0B40 and 0x0B64"

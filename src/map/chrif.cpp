@@ -279,6 +279,10 @@ int32 chrif_save(map_session_data *sd, int32 flag) {
 
 	nullpo_retr(-1, sd);
 
+#if PACKETVER >= 20260916
+	if (flag & CSAVE_QUITTING)
+		storage_page_cancel(sd, true);
+#endif
 	pc_makesavestatus(sd);
 
 	if ( (flag&CSAVE_QUITTING) && sd->state.active) { //Store player data which is quitting
@@ -1545,6 +1549,9 @@ void chrif_on_disconnect(void) {
 	chrif_connected = 0;
 #ifdef Pandas_Extended_Vending
 	vending_storage_disconnect();
+#endif
+#if PACKETVER >= 20260916
+	intif_storage_disconnect();
 #endif
 
 	other_mapserver_count = 0; //Reset counter. We receive ALL maps from all map-servers on reconnect.

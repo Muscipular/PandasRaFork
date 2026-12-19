@@ -981,6 +981,10 @@ void clif_tradecompleted( const map_session_data& sd );
 void clif_tradeundo( const map_session_data& sd );
 
 // storage
+#if PACKETVER >= 20260916
+void clif_storage_page_counts( map_session_data& sd, uint8 first, uint8 second );
+void clif_storage_page_result( map_session_data& sd, uint8 page, uint8 result );
+#endif
 void clif_storagelist( map_session_data* sd, const struct item* items, int32 items_length, const char *storename );
 void clif_updatestorageamount( const map_session_data& sd, uint16 amount, uint16 max_amount );
 void clif_storageitemadded( const map_session_data* sd, const item* i, int32 index, int32 amount );

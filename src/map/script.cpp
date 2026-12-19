@@ -3873,10 +3873,10 @@ struct script_state* script_alloc_state(struct script_code* rootscript, int32 po
 	// 确保创建 script_state 的时候 unlockcmd 的值为 0
 	st->unlockcmd = 0;
 #endif // Pandas_ScriptCommand_UnlockCmd
-#ifdef Pandas_ScriptCommand_GetInventoryList
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
 	st->waiting_premium_storage = 0;
 	st->waiting_guild_storage = 0;
-#endif // Pandas_ScriptCommand_GetInventoryList
+#endif
 	
 	if( st->script->instances != USHRT_MAX )
 		st->script->instances++;
@@ -5497,6 +5497,7 @@ void script_both_setregstr(struct script_state* st, const char* varname_without_
 	}
 }
 
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
 //************************************
 // Method:      script_getstorage
 // Description: 根据指令名称来获取不同的存储空间
@@ -5561,6 +5562,17 @@ bool script_getstorage(struct script_state* st, map_session_data* sd, struct s_s
 		}
 	}
 	else if (strstr(command, "storage")) {
+#if PACKETVER >= 20260916
+		if (st->waiting_premium_storage) {
+			st->waiting_premium_storage = 0;
+			st->state = RUN;
+			*stor = sd->storage_page.query_result;
+			if (!*stor || (*stor)->stor_id != stor_id || sd->storage_page.script_id != st->id)
+				return false;
+			*inventory = (*stor)->u.items_storage;
+			return true;
+		}
+#endif
 		if (stor_id == 0) {
 			*stor = &sd->storage;
 			*inventory = (*stor)->u.items_storage;
@@ -5581,9 +5593,15 @@ bool script_getstorage(struct script_state* st, map_session_data* sd, struct s_s
 			}
 			else if (!st->waiting_premium_storage) {
 				// 否则, 需要先发送请求给角色服务器, 用于加载指定的拓展仓库内容
+#if PACKETVER >= 20260916
+				if (stor_id < 1 || stor_id > UINT8_MAX || !storage_page_query(sd, st, static_cast<uint8>(stor_id)))
+					return false;
+#endif
 				st->state = RERUNLINE;
 				st->waiting_premium_storage = 1;
+#if PACKETVER < 20260916
 				intif_storage_request(sd, TABLE_STORAGE, stor_id, STOR_MODE_ALL);
+#endif
 			}
 		}
 	}
@@ -5597,6 +5615,7 @@ bool script_getstorage(struct script_state* st, map_session_data* sd, struct s_s
 
 	return true;
 }
+#endif // Pandas_ScriptCommand_GetInventoryList || Pandas_ScriptCommand_GetInventoryInfo
 
 #endif // Pandas_ScriptCommands
 
@@ -8380,7 +8399,11 @@ BUILDIN_FUNC(storagegetitem)
 		return SCRIPT_CMD_SUCCESS;
 	}
 
+#if PACKETVER >= 20260916
+	if (sd->storage_page.target || !sd->storage.state.put) {
+#else
 	if (!sd->storage.state.put) {
+#endif
 		script_pushint(st, -8);
 		return SCRIPT_CMD_SUCCESS;
 	}
@@ -9515,6 +9538,10 @@ static bool buildin_delitem_search(map_session_data* sd, struct item* it, uint8 
 			items = sd->cart.u.items_cart;
 			break;
 		case TABLE_STORAGE:
+#if PACKETVER >= 20260916
+			if (sd->storage_page.target)
+				return false;
+#endif
 			size = MAX_STORAGE;
 			items = sd->storage.u.items_storage;
 			break;
@@ -32524,6 +32551,10 @@ BUILDIN_FUNC(getinventoryinfo) {
 	int stor_id = (script_hasdata(st, 4) ? script_getnum(st, 4) : 0);
 
 	if (!script_getstorage(st, sd, &stor, &inventory, stor_id)) {
+#if PACKETVER >= 20260916
+		if (charid_slot == 5 && stor_id != 0)
+			script_pushint(st, -1);
+#endif
 		return SCRIPT_CMD_FAILURE;
 	}
 

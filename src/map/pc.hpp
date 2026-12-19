@@ -585,6 +585,30 @@ public:
 
 	// Item Storages
 	struct s_storage storage, premiumStorage;
+#if PACKETVER >= 20260916
+	struct {
+		uint8 current = 0, counts[2] = {}, mode = STOR_MODE_ALL;
+		uint8 target = 0, target_id = 0;
+		bool refresh_pending = false;
+		t_tick last_change = 0;
+		int32 timer = INVALID_TIMER;
+		// 仅用于关联跨服回执，索引 0 为普通仓，1 为共用的扩展仓缓存。
+		mutable uint64 load[2] = {}, save[2] = {};
+#ifndef Pandas_Fix_Storage_DirtyFlag_Override
+		mutable bool switch_save[2] = {};
+		// 快速切回后又写入时，只撤销切仓发出的旧保存回执。
+		void invalidate_switch_save(uint8 id) {
+			if (switch_save[id != 0])
+				save[id != 0] = 0;
+		}
+#endif
+#if defined(Pandas_ScriptCommand_GetInventoryList) || defined(Pandas_ScriptCommand_GetInventoryInfo)
+		int32 query_timer = INVALID_TIMER, script_rid = 0;
+		uint32 script_id = 0;
+		s_storage* query_result = nullptr;
+#endif
+	} storage_page;
+#endif // PACKETVER >= 20260916
 	struct s_storage inventory;
 	struct s_storage cart;
 

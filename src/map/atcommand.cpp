@@ -6457,6 +6457,10 @@ ACMD_FUNC(storeall)
 	int32 i;
 	nullpo_retr(-1, sd);
 
+#if PACKETVER >= 20260916
+	if (sd->state.storage_flag == 1 && (sd->storage_page.target || !sd->storage.state.put))
+		return -1;
+#endif
 	if (sd->state.storage_flag != 1)
 	{	//Open storage.
 		if( storage_storageopen(sd) == 1 ) {

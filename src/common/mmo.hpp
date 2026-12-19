@@ -545,6 +545,9 @@ struct s_storage_table {
 	char table[DB_NAME_LEN];
 	uint16 max_num;
 	uint8 id;
+#if PACKETVER >= 20260916
+	uint8 page; ///< 客户端仓库标签，0 表示独立仓库
+#endif
 };
 
 struct s_pet {

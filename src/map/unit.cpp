@@ -3689,6 +3689,12 @@ int32 unit_remove_map_(block_list *bl, clr_type clrtype, const char* file, int32
 
 			searchstore_close(*sd);
 
+#if PACKETVER >= 20260916
+			if (sd->menuskill_id != AL_TELEPORT)
+				storage_page_cancel(sd);
+			else if (sd->storage_page.timer != INVALID_TIMER)
+				storage_page_close(sd);
+#endif
 			if (sd->menuskill_id != AL_TELEPORT) { //bugreport:8027
 				if (sd->state.storage_flag == 1)
 					storage_storage_quit(sd,0);
