@@ -3883,12 +3883,14 @@ int32 mob_dead(mob_data *md, block_list *src, int32 type, uint16 skill_id)
 	}
 
 	// MvP tomb [GreenBox]
-	if (battle_config.mvp_tomb_enabled && md->spawn->state.boss && map_getmapflag(md->m, MF_NOTOMB) != 1)
+	if (battle_config.mvp_tomb_enabled && md->spawn->state.boss && map_getmapflag(md->m, MF_NOTOMB) != 1) {
+		map_session_data* killer_sd = mvp_sd != nullptr ? mvp_sd : first_sd;
 #ifndef Pandas_FuncParams_Mob_MvpTomb_Create
-		mvptomb_create(md, mvp_sd != nullptr ? mvp_sd->status.name : (first_sd != nullptr ? first_sd->status.name : nullptr), time(nullptr));
+		mvptomb_create(md, killer_sd != nullptr ? killer_sd->status.name : nullptr, time(nullptr));
 #else
-		mvptomb_create(md, mvp_sd != nullptr ? mvp_sd->status.name : (first_sd != nullptr ? first_sd->status.name : nullptr), time(nullptr), mvp_sd != nullptr ? mvp_sd->id : 0);
+		mvptomb_create(md, killer_sd != nullptr ? killer_sd->status.name : nullptr, time(nullptr), killer_sd != nullptr ? killer_sd->id : 0);
 #endif // Pandas_FuncParams_Mob_MvpTomb_Create
+	}
 
 	if( !rebirth )
 		mob_setdelayspawn(md); //Set respawning.
