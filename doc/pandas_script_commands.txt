@@ -1825,6 +1825,7 @@ NPC名称:
 		INF2_IGNOREAUTOGUARD		///
 		INF2_IGNORECICADA			///
 		INF2_SHOWSCALE				///
+		INF2_MULTIHITONPLANTS		/// 负段数技能对固定伤害目标逐段计伤，经典模式还要求目标 DEF 为 100
 		例子:
 		以下示例代码是在 v1.2.4 版本调整后的最新用法
 		getskillinfo SKI_FLAGS,"CR_DEVOTION";

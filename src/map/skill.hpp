@@ -129,6 +129,7 @@ enum e_skill_inf2 : uint8 {
 	INF2_IGNOREGTB, // Skill ignores effect of GTB
 	INF2_TOGGLEABLE, // Skill can be toggled on and off (won't consume HP/SP when toggled off)
 	INF2_IGNORENONCRITATKBONUS, // Skill ignores the bonus of bNonCritAtkRate
+	INF2_MULTIHITONPLANTS, // 固定伤害目标按段计伤，保留 getskillinfo 已有标记索引
 	INF2_MAX,
 };
 
