@@ -4378,6 +4378,8 @@ Body:
   - Status: Unlimitedhummingvoice
     Icon: EFST_UNLIMITED_HUMMING_VOICE
     DurationLookup: WM_UNLIMITED_HUMMING_VOICE
+    CalcFlags:
+      All: true
     Flags:
       NoDispell: true
       NoBanishingBuster: true
@@ -8089,7 +8091,10 @@ Body:
   - Status: Mystic_Symphony
     Icon: EFST_MYSTIC_SYMPHONY
     DurationLookup: TR_MYSTIC_SYMPHONY
+    CalcFlags:
+      All: true
     Flags:
+      NoDispell: true
       BlEffect: true
       DisplayPc: true
   - Status: Kvasir_Sonata
@@ -8099,6 +8104,7 @@ Body:
     Icon: EFST_SOUNDBLEND
     DurationLookup: TR_SOUNDBLEND
     Flags:
+      NoDispell: true
       BlEffect: true
       DisplayPc: true
   - Status: Gef_Nocturn

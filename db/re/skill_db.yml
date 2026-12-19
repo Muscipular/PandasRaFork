@@ -39823,15 +39823,15 @@ Body:
     Element: Weapon
     SplashArea:
       - Level: 1
-        Area: 1
+        Area: 2
       - Level: 2
-        Area: 1
+        Area: 2
       - Level: 3
-        Area: 2
-      - Level: 4
-        Area: 2
-      - Level: 5
         Area: 3
+      - Level: 4
+        Area: 3
+      - Level: 5
+        Area: 4
     Requires:
       SpCost: 1
   - Id: 5355

@@ -21,11 +21,8 @@ void SkillReverberation::applyAdditionalEffects(block_list *src, block_list *tar
 void SkillReverberation::calculateSkillRatio(const Damage *wd, const block_list *src, const block_list *target, uint16 skill_lv, int32 &skillratio, int32 mflag) const {
 	const status_change *tsc = status_get_sc(target);
 
-	// MATK [{(Skill Level x 300) + 400} x Casters Base Level / 100] %
-	skillratio += -100 + 700 + 300 * skill_lv;
+	skillratio += -100 + 700 + (tsc && tsc->hasSCE(SC_SOUNDBLEND) ? 390 : 300) * skill_lv;
 	RE_LVL_DMOD(100);
-	if (tsc && tsc->getSCE(SC_SOUNDBLEND))
-		skillratio += skillratio * 50 / 100;
 }
 
 void SkillReverberation::castendDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32& flag) const {

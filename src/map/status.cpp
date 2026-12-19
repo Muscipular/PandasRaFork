@@ -5080,6 +5080,17 @@ int32 status_calc_pc_sub(map_session_data* sd, uint8 opt)
 		}
 		if (sc->getSCE(SC_HIDDEN_CARD))
 			sd->bonus.long_attack_atk_rate += sc->getSCE(SC_HIDDEN_CARD)->val3;
+		if (sc->hasSCE(SC_MYSTIC_SYMPHONY)) {
+			for (auto race : { RC_FISH, RC_DEMIHUMAN }) {
+				pc_bonus2(sd, SP_ADDRACE, race, 50);
+				pc_bonus2(sd, SP_MAGIC_ADDRACE, race, 50);
+			}
+			// 玫瑰箭矢的爆炸会映射回主技能。
+			for (auto skill_id : { TR_RHYTHMSHOOTING, TR_ROSEBLOSSOM, TR_SOUNDBLEND })
+				pc_bonus2(sd, SP_SKILL_ATK, skill_id, 100);
+		}
+		if (auto* humming = sc->getSCE(SC_UNLIMITEDHUMMINGVOICE))
+			sd->indexed_bonus.magic_atk_ele[ELE_ALL] += humming->val3;
 		if (sc->getSCE(SC_DEADLY_DEFEASANCE))
 			sd->special_state.no_magic_damage = 0;
 		if (sc->getSCE(SC_CLIMAX_DES_HU))
