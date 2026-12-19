@@ -3076,6 +3076,8 @@ int32 mob_dead(mob_data *md, block_list *src, int32 type, uint16 skill_id)
 	bool rebirth, homkillonly, merckillonly;
 
 	status = &md->status;
+	const int32 tamer_id = md->tamer_id;
+	md->tamer_id = 0;
 
 	if( src && src->type == BL_PC ) {
 		sd = (map_session_data *)src;
@@ -3885,6 +3887,8 @@ int32 mob_dead(mob_data *md, block_list *src, int32 type, uint16 skill_id)
 	// MvP tomb [GreenBox]
 	if (battle_config.mvp_tomb_enabled && md->spawn->state.boss && map_getmapflag(md->m, MF_NOTOMB) != 1) {
 		map_session_data* killer_sd = mvp_sd != nullptr ? mvp_sd : first_sd;
+		if (killer_sd == nullptr && tamer_id != 0)
+			killer_sd = map_id2sd(tamer_id);
 #ifndef Pandas_FuncParams_Mob_MvpTomb_Create
 		mvptomb_create(md, killer_sd != nullptr ? killer_sd->status.name : nullptr, time(nullptr));
 #else

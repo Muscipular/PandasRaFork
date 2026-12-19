@@ -400,6 +400,7 @@ struct mob_data : public block_list {
 	 * MvP Tombstone NPC ID
 	 **/
 	int32 tomb_nid;
+	int32 tamer_id = 0; // 捕获成功时仅用于墓碑归属
 #ifndef Pandas_ScriptParams_DamageTaken_Extend
 	uint16 damagetaken;
 #else
