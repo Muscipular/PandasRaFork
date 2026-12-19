@@ -45401,7 +45401,7 @@ Body:
         Area: 4
     CastCancel: true
     CastTime: 2000
-    AfterCastActDelay: 1000
+    AfterCastActDelay: 700
     Cooldown: 450
     FixedCastTime: 1500
     Requires:
