@@ -29,11 +29,8 @@ void SkillEarthDrive::calculateSkillRatio(const Damage* wd, const block_list* sr
 	const status_change* sc = status_get_sc(src);
 	const status_data* sstatus = status_get_status_data(*src);
 
-	skillratio += -100 + 380 * skill_lv + sstatus->str + sstatus->vit; // !TODO: What's the STR/VIT bonus?
-
-	if( sc != nullptr && sc->getSCE( SC_SHIELD_POWER ) ){
-		skillratio += skill_lv * 37 * pc_checkskill( sd, IG_SHIELD_MASTERY );
-	}
+	const int32 rate = sc && sc->hasSCE(SC_SHIELD_POWER) ? 600 + 15 * pc_checkskill(sd, IG_SHIELD_MASTERY) : 380;
+	skillratio += -100 + rate * skill_lv + sstatus->str + sstatus->vit;
 
 	RE_LVL_DMOD(100);
 }

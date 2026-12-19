@@ -17,7 +17,10 @@ void SkillShieldChain::calculateSkillRatio(const Damage *wd, const block_list *s
 #ifdef RENEWAL
 	const map_session_data* sd = BL_CAST( BL_PC, src );
 
-	skillratio = -100 + 300 + 200 * skill_lv;
+	if (sc && sc->hasSCE(SC_SHIELD_POWER))
+		skillratio += -100 + 400 + 250 * skill_lv + 15 * pc_checkskill(sd, IG_SHIELD_MASTERY);
+	else
+		skillratio += -100 + 300 + 200 * skill_lv;
 
 	if( sd != nullptr ){
 		int16 index = sd->equip_index[EQI_HAND_L];
@@ -27,16 +30,12 @@ void SkillShieldChain::calculateSkillRatio(const Damage *wd, const block_list *s
 			skillratio += sd->inventory_data[index]->weight / 10 + 4 * sd->inventory.u.items_inventory[index].refine;
 		}
 
-		// Damage affected by shield mastery
-		if( sc != nullptr && sc->getSCE( SC_SHIELD_POWER ) ){
-			skillratio += skill_lv * 14 * pc_checkskill( sd, IG_SHIELD_MASTERY );
-		}
 	}
 
 	RE_LVL_DMOD(100);
 #else
 	skillratio += 30 * skill_lv;
-#endif
-	if (sc && sc->getSCE(SC_SHIELD_POWER))// Whats the official increase? [Rytech]
+	if (sc && sc->getSCE(SC_SHIELD_POWER))
 		skillratio += skillratio * 50 / 100;
+#endif
 }

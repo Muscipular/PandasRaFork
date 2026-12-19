@@ -15,15 +15,12 @@ void SkillShieldPress::calculateSkillRatio(const Damage* wd, const block_list* s
 	const map_session_data* sd = BL_CAST(BL_PC, src);
 	const status_change* sc = status_get_sc(src);
 
-	skillratio += -100 + 200 * skill_lv;
-	if (sd != nullptr) {
-		// Shield Press only considers base STR without job bonus
+	const bool empowered = sc && sc->hasSCE(SC_SHIELD_POWER);
+	skillratio += -100 + (empowered ? 260 + 15 * pc_checkskill(sd, IG_SHIELD_MASTERY) : 200) * skill_lv;
+	if (sd)
 		skillratio += sd->status.str;
 
-		if (sc != nullptr && sc->getSCE(SC_SHIELD_POWER)) {
-			skillratio += skill_lv * 15 * pc_checkskill(sd, IG_SHIELD_MASTERY);
-		}
-
+	if (sd && !empowered) {
 		int16 index = sd->equip_index[EQI_HAND_L];
 		if (index >= 0 && sd->inventory_data[index] && sd->inventory_data[index]->type == IT_ARMOR) {
 			skillratio += sd->inventory_data[index]->weight / 10;
