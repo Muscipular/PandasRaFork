@@ -14101,7 +14101,7 @@ void skill_poisoningweapon( map_session_data& sd, t_itemid nameid ){
 	status_change_end(&sd, SC_POISONINGWEAPON); // End the status so a new poison can be applied (if changed)
 	chance = 2 + 2 * sd.menuskill_val; // 2 + 2 * skill_lv
 	sc_start4(&sd,&sd, SC_POISONINGWEAPON, 100, pc_checkskill(&sd, GC_RESEARCHNEWPOISON), //in Aegis it store the level of GC_RESEARCHNEWPOISON in val1
-		type, chance, 0, skill_get_time(GC_POISONINGWEAPON, sd.menuskill_val));
+		type, chance, sd.menuskill_val, skill_get_time(GC_POISONINGWEAPON, sd.menuskill_val));
 	status_change_start(&sd, &sd, type, 10000, sd.menuskill_val, 0, 0, 0, skill_get_time(GC_POISONINGWEAPON, sd.menuskill_val), SCSTART_NOAVOID | SCSTART_NOICON); // Apply bonus to caster
 
 	sprintf(output, msg_txt(&sd,721), msg);

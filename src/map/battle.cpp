@@ -2005,7 +2005,6 @@ int64 battle_calc_damage(block_list *src,block_list *bl,struct Damage *d,int64 d
 			damage += damage * sc->getSCE(SC_GVG_GIANT)->val4 / 100;
 
 		if (sc->getSCE(SC_POISONINGWEAPON) && flag&BF_SHORT && damage > 0) {
-			damage += damage * 10 / 100;
 			if (rnd() % 100 < sc->getSCE(SC_POISONINGWEAPON)->val3)
 				sc_start4(src, bl, (sc_type)sc->getSCE(SC_POISONINGWEAPON)->val2, 100, sc->getSCE(SC_POISONINGWEAPON)->val1, 0, 1, 0, (sc->getSCE(SC_POISONINGWEAPON)->val2 == SC_VENOMBLEED ? skill_get_time2(GC_POISONINGWEAPON, 1) : skill_get_time2(GC_POISONINGWEAPON, 2)));
 		}
@@ -4000,9 +3999,12 @@ static void battle_calc_damage_parts(struct Damage* wd, block_list *src,block_li
 	wd->equipAtk2 = battle_attr_fix(src, target, wd->equipAtk2, left_element, tstatus->def_ele, tstatus->ele_lv);
 
 	// AtkRate gives a static bonus from (W.ATK + E.ATK)
-	if (sd && sd->bonus.atk_rate) {
-		wd->percentAtk = (wd->weaponAtk + wd->equipAtk) * sd->bonus.atk_rate / 100;
-		wd->percentAtk2 = (wd->weaponAtk2 + wd->equipAtk2) * sd->bonus.atk_rate / 100;
+	if (sd) {
+		int32 atk_rate = sd->bonus.atk_rate;
+		if (const auto* change = sd->sc.getSCE(SC_GT_CHANGE))
+			atk_rate += change->val1;
+		wd->percentAtk = (wd->weaponAtk + wd->equipAtk) * atk_rate / 100;
+		wd->percentAtk2 = (wd->weaponAtk2 + wd->equipAtk2) * atk_rate / 100;
 	}
 
 	//Mastery ATK is a special kind of ATK that has no elemental properties
@@ -4482,6 +4484,8 @@ static int32 battle_calc_attack_skill_ratio(struct Damage* wd, block_list *src,b
 #endif
 		if (sd != nullptr)
 			skillratio += sd->bonus.skill_ratio;
+		if (sc->hasSCE(SC_HEAT_BARREL))
+			skillratio += sc->getSCE(SC_HEAT_BARREL)->val3;
 		if(sc->getSCE(SC_OVERTHRUST))
 			skillratio += sc->getSCE(SC_OVERTHRUST)->val3;
 		if(sc->getSCE(SC_MAXOVERTHRUST))
@@ -4646,9 +4650,10 @@ static void battle_attack_sc_bonus(struct Damage* wd, block_list *src, block_lis
 				RE_ALLATK_ADDRATE(wd, 100);
 			}
 		}
+#ifndef RENEWAL
 		if (sc->getSCE(SC_GT_CHANGE))
 			ATK_ADDRATE(wd->damage, wd->damage2, sc->getSCE(SC_GT_CHANGE)->val1);
-#ifdef RENEWAL
+#else
 		if (sc->getSCE(SC_EDP)) {
 			switch(skill_id) {
 				// Renewal: Venom Splasher, Meteor Assault, Grimtooth and Venom Knife ignore EDP
@@ -4704,10 +4709,6 @@ static void battle_attack_sc_bonus(struct Damage* wd, block_list *src, block_lis
 			skill_id != RA_WUGDASH && skill_id != RA_WUGSTRIKE && skill_id != RA_WUGBITE)
 			ATK_ADDRATE(wd->damage, wd->damage2, sc->getSCE(SC_UNLIMIT)->val2);
 #endif
-		if (sc->getSCE(SC_HEAT_BARREL)) {
-			ATK_ADDRATE(wd->damage, wd->damage2, sc->getSCE(SC_HEAT_BARREL)->val3);
-			RE_ALLATK_ADDRATE(wd, sc->getSCE(SC_HEAT_BARREL)->val3);
-		}
 
 		if (sd && wd->flag&BF_WEAPON && sc->getSCE(SC_GVG_GIANT) && sc->getSCE(SC_GVG_GIANT)->val3) {
 			ATK_ADDRATE(wd->damage, wd->damage2, sc->getSCE(SC_GVG_GIANT)->val3);
@@ -5605,6 +5606,8 @@ static struct Damage battle_calc_weapon_attack(block_list *src, block_list *targ
 
 			if (wd.flag & BF_SHORT) {
 				int32 short_rate = sd->bonus.short_attack_atk_rate;
+				if (sc && sc->hasSCE(SC_POISONINGWEAPON) && !(wd.flag & BF_MAGIC))
+					short_rate += 2 * sc->getSCE(SC_POISONINGWEAPON)->val4;
 				if (sc && sc->hasSCE(SC_GIANTGROWTH))
 					short_rate += 15;
 				ATK_ADDRATE(wd.damage, wd.damage2, short_rate);
