@@ -13,9 +13,7 @@ SkillDoubleBowlingBash::SkillDoubleBowlingBash() : SkillImpl(HN_DOUBLEBOWLINGBAS
 }
 
 void SkillDoubleBowlingBash::modifyDamageData(Damage& dmg, const block_list& src, const block_list& target, uint16 skill_lv) const {
-	if (dmg.miscflag > 1) {
-		dmg.div_ += min(4, dmg.miscflag);
-	}
+	dmg.div_ = dmg.miscflag >= 4 ? 5 : dmg.miscflag >= 2 ? 4 : 3;
 }
 
 void SkillDoubleBowlingBash::calculateSkillRatio(const Damage *wd, const block_list *src, const block_list *target, uint16 skill_lv, int32 &skillratio, int32 mflag) const {
@@ -24,7 +22,7 @@ void SkillDoubleBowlingBash::calculateSkillRatio(const Damage *wd, const block_l
 
 	skillratio += -100 + 250 + 400 * skill_lv;
 	skillratio += pc_checkskill(sd, HN_SELFSTUDY_TATICS) * 3 * skill_lv;
-	skillratio += 5 * sstatus->pow;
+	skillratio += 2 * sstatus->pow;
 	RE_LVL_DMOD(100);
 }
 

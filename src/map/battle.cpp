@@ -1985,23 +1985,6 @@ int64 battle_calc_damage(block_list *src,block_list *bl,struct Damage *d,int64 d
 	status_change* sc = status_get_sc(src);
 
 	if (sc != nullptr && !sc->empty()) {
-		if (sc->hasSCE(SC_BREAKINGLIMIT)) {
-			switch (skill_id) {
-				case HN_WIND_CUTTER_TURBO:
-				case HN_SHIELD_CHAIN_RUSH:
-				case HN_DOUBLEBOWLINGBASH:
-					damage += damage * 120 / 100; 
-					break;
-				case HN_HIGH_MAGNUM_BREAK:
-				case HN_MEGA_SONIC_BLOW:
-					damage *= 2;
-					break;
-				case HN_SPIRAL_PIERCE_MAX:
-					damage += damage * 130 / 100; 
-					break;
-			}
-		}
-
 		if ((sce = sc->getSCE(SC_BLOODLUST)) && flag & BF_WEAPON && damage > 0 && rnd_chance(sce->val3, 100))
 			status_heal(src, damage * sce->val4 / 100, 0, 1);
 
@@ -4507,6 +4490,32 @@ static int32 battle_calc_attack_skill_ratio(struct Damage* wd, block_list *src,b
 	std::shared_ptr<s_skill_db> skill = skill_db.find(skill_id);
 	if (skill != nullptr && skill->impl != nullptr) {
 		skill->impl->calculateSkillRatio(wd, src, target, skill_lv, skillratio, 0);
+	}
+
+	switch (skill_id) {
+		case HN_DOUBLEBOWLINGBASH:
+		case HN_MEGA_SONIC_BLOW:
+		case HN_SPIRAL_PIERCE_MAX:
+		case HN_SHIELD_CHAIN_RUSH:
+			if (int32 tactics = sd ? pc_checkskill(sd, HN_SELFSTUDY_TATICS) : 0)
+				skillratio += skillratio * (5 + tactics) * (skill_id == HN_SHIELD_CHAIN_RUSH ? 2 : 1) / 100;
+			break;
+	}
+	if (sc && sc->hasSCE(SC_BREAKINGLIMIT)) {
+		switch (skill_id) {
+			case HN_WIND_CUTTER_TURBO:
+			case HN_SHIELD_CHAIN_RUSH:
+			case HN_DOUBLEBOWLINGBASH:
+				skillratio = skillratio * 220 / 100;
+				break;
+			case HN_HIGH_MAGNUM_BREAK:
+			case HN_MEGA_SONIC_BLOW:
+				skillratio *= 2;
+				break;
+			case HN_SPIRAL_PIERCE_MAX:
+				skillratio = skillratio * 230 / 100;
+				break;
+		}
 	}
 
 	return skillratio;

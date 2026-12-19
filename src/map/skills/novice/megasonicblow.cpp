@@ -22,8 +22,8 @@ void SkillMegaSonicBlow::calculateSkillRatio(const Damage *wd, const block_list 
 
 	skillratio += -100 + 900 + 825 * skill_lv;
 	skillratio += pc_checkskill(sd, HN_SELFSTUDY_TATICS) * 5 * skill_lv;
-	skillratio += 5 * sstatus->pow;
-	if (status_get_hp(target) < status_get_max_hp(target) / 2)
+	skillratio += 4 * sstatus->pow;
+	if (static_cast<uint64>(status_get_hp(target)) * 2 < status_get_max_hp(target))
 		skillratio *= 2;
 	RE_LVL_DMOD(100);
 }

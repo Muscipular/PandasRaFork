@@ -17,20 +17,19 @@ void SkillSpiralPierceMax::calculateSkillRatio(const Damage *wd, const block_lis
 	const status_data* sstatus = status_get_status_data(*src);
 	const map_session_data* sd = BL_CAST( BL_PC, src );
 
-	skillratio += -100 + 1000 + 1500 * skill_lv;
-	skillratio += pc_checkskill(sd, HN_SELFSTUDY_TATICS) * 3 * skill_lv;
-	skillratio += 5 * sstatus->pow;
+	int32 level_ratio = (1500 + 3 * pc_checkskill(sd, HN_SELFSTUDY_TATICS)) * skill_lv;
 	switch (status_get_size(target)){
 		case SZ_SMALL:
-			skillratio = skillratio * 150 / 100;
+			level_ratio = level_ratio * 150 / 100;
 			break;
 		case SZ_MEDIUM:
-			skillratio = skillratio * 130 / 100;
+			level_ratio = level_ratio * 130 / 100;
 			break;
 		case SZ_BIG:
-			skillratio = skillratio * 120 / 100;
+			level_ratio = level_ratio * 120 / 100;
 			break;
 	}
+	skillratio += -100 + 1000 + level_ratio + 3 * sstatus->pow;
 	RE_LVL_DMOD(100);
 }
 

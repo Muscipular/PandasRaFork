@@ -12735,6 +12735,17 @@ int32 pc_load_combo(map_session_data *sd) {
 	return ret;
 }
 
+static bool pc_weapon_change_locked(const map_session_data& sd, int32 index, int32 position) {
+	if (!sd.sc.hasSCE(SC_HNNOWEAPON))
+		return false;
+	if (sd.inventory_data[index] && sd.inventory_data[index]->type == IT_WEAPON)
+		return true;
+
+	// Equipping a shield can also displace a two-handed or off-hand weapon.
+	const int32 left = sd.equip_index[EQI_HAND_L];
+	return (position & EQP_HAND_L) && left >= 0 && sd.inventory_data[left] && sd.inventory_data[left]->type == IT_WEAPON;
+}
+
 /*==========================================
  * Equip item on player sd at req_pos from inventory index n
  * return: false - fail; true - success
@@ -12777,6 +12788,8 @@ bool pc_equipitem(map_session_data *sd,int16 n,int32 req_pos,bool equipswitch, b
 		ShowInfo("equip %u (%d) %x:%x\n",sd->inventory.u.items_inventory[n].nameid,n,id?id->equip:0,req_pos);
 
 	uint8 res = pc_isequip( sd, n );
+	if (!equipswitch && pc_weapon_change_locked(*sd, n, pos))
+		res = ITEM_EQUIP_ACK_FAIL;
 
 	if( res != ITEM_EQUIP_ACK_OK ){
 		if( equipswitch ){
@@ -13205,7 +13218,7 @@ bool pc_unequipitem(map_session_data *sd, int32 n, int32 flag) {
 		return false; //Nothing to unequip
 	}
 	// status change that makes player cannot unequip equipment
-	if (!(flag&2) && !sd->sc.empty() && sd->sc.cant.unequip)
+	if (!(flag&2) && !sd->sc.empty() && (sd->sc.cant.unequip || pc_weapon_change_locked(*sd, n, pos)))
 	{
 		clif_unequipitemack(*sd,n,0,false);
 		return false;
@@ -13316,6 +13329,8 @@ bool pc_unequipitem(map_session_data *sd, int32 n, int32 flag) {
 int32 pc_equipswitch( map_session_data* sd, int32 index ){
 	// Get the target equip mask
 	int32 position = sd->inventory.u.items_inventory[index].equipSwitch;
+	if (pc_weapon_change_locked(*sd, index, position))
+		return 0;
 
 	// Get the currently equipped item
 	int16 equippedItem = pc_checkequip( sd, position, true );
