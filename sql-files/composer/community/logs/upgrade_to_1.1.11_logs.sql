@@ -2,9 +2,9 @@
 -- 注意: 若存在更低版本且从未导入的升级脚本, 请按版本号从小到大依序导入
 -- upgrade_20220222_logs.sql
 ALTER TABLE `picklog`
-	MODIFY `type` enum('M','P','L','T','V','S','N','C','A','R','G','E','B','O','I','X','D','U','$','F','Y','Z','Q','H','J') NOT NULL default 'P'
+	MODIFY `type` enum('M','P','L','T','V','S','N','C','A','R','G','E','B','O','I','X','D','U','$','F','Y','Z','Q','H','J','W') NOT NULL default 'P';
 ALTER TABLE `zenylog`
-	MODIFY `type` enum('T','V','P','M','S','N','D','C','A','E','I','B','K','J') NOT NULL default 'S'
--- 在 zenylog 中额外添加个 X 类型
+	MODIFY `type` enum('T','V','P','M','S','N','D','C','A','E','I','B','K','J') NOT NULL default 'S';
+-- upgrade_20220401_logs.sql
 ALTER TABLE `zenylog`
-	MODIFY `type` enum('T','V','P','M','S','N','D','C','A','E','I','B','K','J','X') NOT NULL default 'S'
+	MODIFY `type` enum('T','V','P','M','S','N','D','C','A','E','I','B','K','J','X') NOT NULL default 'S';

@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS `chatlog` (
   `src_map_x` smallint(4) NOT NULL default '0',
   `src_map_y` smallint(4) NOT NULL default '0',
   `dst_charname` varchar(25) NOT NULL default '',
-  `message` varchar(150) NOT NULL default '',
+  `message` varchar(256) NOT NULL default '',
   PRIMARY KEY  (`id`),
   INDEX (`src_accountid`),
   INDEX (`src_charid`)
@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS `feedinglog` (
   `target_class` SMALLINT(11) NOT NULL,
   `type` ENUM('P','H','O') NOT NULL, -- P: Pet, H: Homunculus, O: Other
   `intimacy` INT(11) UNSIGNED NOT NULL,
-  `item_id` int(10) UNSIGNED NOT NULL,
+  `item_id` int(10) UNSIGNED NOT NULL DEFAULT '0',
   `map` VARCHAR(11) NOT NULL,
   `x` SMALLINT(5) UNSIGNED NOT NULL,
   `y` SMALLINT(5) UNSIGNED NOT NULL,
@@ -172,6 +172,7 @@ CREATE TABLE IF NOT EXISTS `npclog` (
 # Enchantgrade UI (0)
 # Reform UI (1)
 # Enchant UI (2)
+# Item Package Selection (3)
 
 CREATE TABLE IF NOT EXISTS `picklog` (
   `id` int(11) NOT NULL auto_increment,

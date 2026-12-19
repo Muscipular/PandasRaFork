@@ -2,4 +2,4 @@
 -- 注意: 若存在更低版本且从未导入的升级脚本, 请按版本号从小到大依序导入
 -- upgrade_20210530_logs.sql
 ALTER TABLE `picklog`
-	ADD COLUMN `enchantgrade` tinyint unsigned NOT NULL default '0'
+	ADD COLUMN `enchantgrade` tinyint unsigned NOT NULL default '0';
