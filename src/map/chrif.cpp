@@ -1319,6 +1319,14 @@ int32 chrif_updatefamelist_ack(int32 fd) {
 	return 1;
 }
 
+#ifdef ENABLE_SC_SAVING
+// 召唤物编号和伤痕的逐层计时器仅在当前地图服务器有效。
+static bool chrif_is_local_status(sc_type type) {
+	return type == SC_BIONIC_WOODENWARRIOR || type == SC_BIONIC_WOODEN_FAIRY ||
+		type == SC_ABR_BATTLE_WARIOR || type == SC_SHADOW_SCAR;
+}
+#endif
+
 int32 chrif_save_scdata( const map_session_data* sd ) { //parses the sc_data of the player and sends it to the char-server for saving. [Skotlex]
 #ifdef ENABLE_SC_SAVING
 	int32 count=0;
@@ -1336,6 +1344,8 @@ int32 chrif_save_scdata( const map_session_data* sd ) { //parses the sc_data of 
 	WFIFOL(char_fd,8) = sd->status.char_id;
 
 	for( const auto& [type, sce] : *sc ){
+		if (chrif_is_local_status(type))
+			continue;
 		if (sce.timer != INVALID_TIMER) {
 			timer = get_timer(sce.timer);
 			if (timer == nullptr || timer->func != status_change_timer)
@@ -1390,6 +1400,8 @@ int32 chrif_load_scdata(int32 fd) {
 
 	for (i = 0; i < count; i++) {
 		struct status_change_data *data = (struct status_change_data*)RFIFOP(fd,14 + i*sizeof(struct status_change_data));
+		if (chrif_is_local_status(static_cast<sc_type>(data->type)))
+			continue;
 
 		status_change_start(nullptr, sd, (sc_type)data->type, 10000, data->val1, data->val2, data->val3, data->val4, data->tick, SCSTART_NOAVOID|SCSTART_NOTICKDEF|SCSTART_LOADED|SCSTART_NORATEDEF);
 	}
