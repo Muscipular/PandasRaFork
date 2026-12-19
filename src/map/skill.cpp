@@ -8491,7 +8491,20 @@ int32 skill_check_bl_sc(block_list *target, va_list ap) {
 
 }
 
-/** 
+static bool skill_check_ancilla_limit(map_session_data& sd) {
+	int32 count = 0;
+	for (const auto& it : sd.inventory.u.items_inventory) {
+		if (it.nameid == ITEMID_ANCILLA)
+			count += it.amount;
+	}
+	if (count >= 3) {
+		clif_skill_fail(sd, AB_ANCILLA, USESKILL_FAIL_ANCILLA_NUMOVER);
+		return false;
+	}
+	return true;
+}
+
+/**
  * Check skill condition when cast begin
  * For ammo, only check if the skill need ammo
  * For checking ammo requirement (type and amount) will be skill_check_condition_castend
@@ -8988,17 +9001,9 @@ bool skill_check_condition_castbegin( map_session_data& sd, uint16 skill_id, uin
 				return false;
 			}
 			break;
-		case AB_ANCILLA: {
-				int32 count = 0;
-
-				for( i = 0; i < MAX_INVENTORY; i++ )
-					if( sd.inventory.u.items_inventory[i].nameid == ITEMID_ANCILLA )
-						count += sd.inventory.u.items_inventory[i].amount;
-				if( count >= 3 ) {
-					clif_skill_fail( sd, skill_id, USESKILL_FAIL_ANCILLA_NUMOVER );
-					return false;
-				}
-			}
+		case AB_ANCILLA:
+			if (!skill_check_ancilla_limit(sd))
+				return false;
 			break;
 		case AB_ADORAMUS: // bugreport:7647 mistress card DOES remove requirements for gemstones from Adoramus -helvetica
 			if( skill_check_pc_partner(&sd,skill_id,&skill_lv,1,0) <= 0 && require.itemid[0]
@@ -9876,6 +9881,33 @@ bool skill_check_condition_castend( map_session_data& sd, uint16 skill_id, uint1
 			return false;
 		}
 	}
+
+#ifdef RENEWAL
+	// 咏唱期间背包和状态可能改变，扣除 SP 与材料前按成品署名复核堆叠和空位。
+	if (skill_id == AB_ANCILLA) {
+		if (!skill_check_ancilla_limit(sd))
+			return false;
+
+		item product = {};
+		product.nameid = ITEMID_ANCILLA;
+		if (battle_config.produce_item_name_input & 0x8) {
+			product.card[0] = CARD0_CREATE;
+			product.card[2] = GetWord(sd.status.char_id, 0);
+			product.card[3] = GetWord(sd.status.char_id, 1);
+		}
+		const auto data = item_db.find(product.nameid);
+		int16 slot;
+		if (!data || sd.weight + data->weight > sd.max_weight ||
+			pc_inventory_destination(sd.inventory.u.items_inventory, sd.status.inventory_slots, product, 1, *data, slot) != ADDITEM_SUCCESS) {
+			clif_skill_fail(sd, skill_id, USESKILL_FAIL_WEIGHTOVER);
+			return false;
+		}
+		if (!skill_can_produce_mix(&sd, product.nameid, -1, 1)) {
+			clif_skill_fail(sd, skill_id);
+			return false;
+		}
+	}
+#endif
 
 	/* check the status required */
 	if (!require.status.empty()) {
