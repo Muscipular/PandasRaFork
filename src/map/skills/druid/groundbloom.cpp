@@ -35,7 +35,9 @@ void SkillGroundBloom::castendNoDamageId(block_list* src, block_list* target, ui
 		status_heal(src, heal, 0, 0);
 	}
 
-	this->castendDamageId(src, target, skill_lv, tick, flag);
+	// The triggered cast skips normal cast costs, but the splash must still start a new target search.
+	int32 damage_flag = flag & ~1;
+	this->castendDamageId(src, target, skill_lv, tick, damage_flag);
 }
 
 void SkillGroundBloom::castGroundBloom(block_list *src, t_tick tick, int32 stacks) {
@@ -62,5 +64,5 @@ void SkillGroundBloom::castGroundBloom(block_list *src, t_tick tick, int32 stack
 		return;
 	}
 
-	skill_castend_nodamage_id(src, src, KR_GROUND_BLOOM, skill_lv, tick, 0);
+	skill_castend_nodamage_id(src, src, KR_GROUND_BLOOM, skill_lv, tick, 1);
 }

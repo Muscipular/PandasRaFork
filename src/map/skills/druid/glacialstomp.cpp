@@ -29,19 +29,7 @@ void SkillGlacialStomp::calculateSkillRatio(const Damage*, const block_list* src
 }
 
 void SkillGlacialStomp::castendNoDamageId(block_list* src, block_list* target, uint16 skill_lv, t_tick tick, int32& flag) const {
-	clif_skill_nodamage(src, *target, getSkillId(), skill_lv);
-
-	status_change* sc = status_get_sc(src);
-
-	if (sc == nullptr) {
-		if (map_session_data* sd = BL_CAST(BL_PC, src); sd != nullptr) {
-			clif_skill_fail(*sd, getSkillId(), USESKILL_FAIL);
-		}
-		return;
-	}
-
-	const status_change_entry *sce = sc->getSCE(SC_GLACIER_SHEILD);
-
+	const status_change_entry* sce = skill_get_glacial_monolith(*src);
 	if (sce == nullptr) {
 		if (map_session_data* sd = BL_CAST(BL_PC, src); sd != nullptr) {
 			clif_skill_fail(*sd, getSkillId(), USESKILL_FAIL);
@@ -49,14 +37,8 @@ void SkillGlacialStomp::castendNoDamageId(block_list* src, block_list* target, u
 		return;
 	}
 
-	if (src->m != sce->val4) {
-		if (map_session_data* sd = BL_CAST(BL_PC, src); sd != nullptr) {
-			clif_skill_fail(*sd, getSkillId(), USESKILL_FAIL);
-		}
-		return;
-	}
+	clif_skill_nodamage(src, *target, getSkillId(), skill_lv);
 
-	// TODO : Should the distance to the player be checked?
 	// TODO : the player should be teleported to one cell from the center
 
 	if (!unit_movepos(src, sce->val2, sce->val3, 2, true)) {

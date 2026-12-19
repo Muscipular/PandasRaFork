@@ -23,21 +23,9 @@ void SkillGlacialNova::calculateSkillRatio(const Damage*, const block_list* src,
 }
 
 void SkillGlacialNova::castendPos2(block_list* src, int32 x, int32 y, uint16 skill_lv, t_tick tick, int32& flag) const {
-	status_change* sc = status_get_sc(src);
-
-	if (sc == nullptr)
-		return;
-
-	const status_change_entry *sce = sc->getSCE(SC_GLACIER_SHEILD);
-
+	const status_change_entry* sce = skill_get_glacial_monolith(*src);
 	if (sce == nullptr)
 		return;
-
-	if (src->m != sce->val4)
-		return;
-
-	// TODO : Should the distance to the player be checked?
-	// On official server SC_GLACIER_SHEILD does not save the position of glacial monolith
 
 	clif_skill_poseffect(*src, getSkillId(), skill_lv, sce->val2, sce->val3, tick);
 	SkillImplRecursiveDamageSplash::castendPos2(src, sce->val2, sce->val3, skill_lv, tick, flag);

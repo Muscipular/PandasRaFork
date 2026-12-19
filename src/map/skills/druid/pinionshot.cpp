@@ -45,7 +45,7 @@ void SkillPinionShot::splashSearch(block_list* src, block_list* target, uint16 s
 	status_change_end(src, SC_ZEPHYR_CHARGE);
 
 	if (sd->status.party_id == 0) {
-		skill_castend_nodamage_id(src, src, AT_ZEPHYR_LINK, 1, tick, 0);
+		skill_castend_nodamage_id(src, src, AT_ZEPHYR_LINK, 1, tick, flag | 1);
 	}
 	else {
 		party_foreachsamemap(skill_area_sub, sd, skill_get_splash(AT_ZEPHYR_LINK, 1), src, AT_ZEPHYR_LINK, 1, tick, flag|BCT_PARTY|1, skill_castend_nodamage_id);

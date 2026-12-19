@@ -341,6 +341,20 @@ void skill_ice_pillar_apply_tick(const std::shared_ptr<s_skill_unit_group>& grou
 	}
 }
 
+const status_change_entry* skill_get_glacial_monolith(const block_list& src) {
+	const status_change* sc = status_get_sc(&src);
+	const status_change_entry* sce = sc ? sc->getSCE(SC_GLACIER_SHEILD) : nullptr;
+	if (sce == nullptr || src.m != sce->val4)
+		return nullptr;
+
+	// 冰盾按周期刷新，离开冰碑范围后状态可能尚未消失。
+	const int32 range = skill_get_range(AT_GLACIER_MONOLITH, sce->val1);
+	if (range > 0 && distance_xy(src.x, src.y, sce->val2, sce->val3) > range)
+		return nullptr;
+
+	return sce;
+}
+
 e_cast_type skill_get_casttype (uint16 skill_id) {
 	std::shared_ptr<s_skill_db> skill = skill_db.find(skill_id);
 
@@ -9518,6 +9532,12 @@ bool skill_check_condition_castbegin( map_session_data& sd, uint16 skill_id, uin
 				return false;
 			}
 			break;
+		case AT_GLACIER_STOMP:
+			if (skill_get_glacial_monolith(sd) == nullptr) {
+				clif_skill_fail(sd, skill_id, USESKILL_FAIL);
+				return false;
+			}
+			break;
 	}
 
 	/* check state required */
@@ -9866,6 +9886,12 @@ bool skill_check_condition_castend( map_session_data& sd, uint16 skill_id, uint1
 
 	// perform skill-specific checks (and actions)
 	switch( skill_id ) {
+		case AT_GLACIER_STOMP:
+			if (skill_get_glacial_monolith(sd) == nullptr) {
+				clif_skill_fail(sd, skill_id, USESKILL_FAIL);
+				return false;
+			}
+			break;
 		case PR_BENEDICTIO:
 			skill_check_pc_partner(&sd, skill_id, &skill_lv, 1, 1);
 			break;
