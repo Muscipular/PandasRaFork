@@ -5253,6 +5253,7 @@ TIMER_FUNC(skill_castend_id){
 				// Give AP
 				if (add_ap > 0) {
 					switch (ud->skill_id) {
+						case TR_FUGUE_DES_FLECHES:
 						case TR_ROSEBLOSSOM:
 						case TR_RHYTHMSHOOTING:
 						case TR_METALIC_FURY: // Don't know the official increase. For now lets do up to 50% increase.
