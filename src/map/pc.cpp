@@ -7021,11 +7021,16 @@ int32 pc_useitem(map_session_data *sd,int32 n)
 		script_detach_rid( previous_st );
 	}
 
-	run_script( script, 0, sd->id, fake_nd->id );
+	if (script != nullptr) {
+		script_state* item_st = script_alloc_state(script, 0, sd->id, fake_nd->id);
+		const uint32 item_script_id = item_st->id;
+		run_script_main(item_st);
 
-	if( sd->st != nullptr ){
-		script_free_state( sd->st );
-		sd->st = nullptr;
+		// 道具脚本可能已结束并恢复外层脚本。只回收本次实例，独立对话保留到玩家回应。
+		if (sd->st != nullptr && sd->st->id == item_script_id && (previous_st != nullptr || sd->st->state == END)) {
+			script_detach_rid(sd->st);
+			script_free_state(item_st);
+		}
 	}
 
 	// If an old script is present
