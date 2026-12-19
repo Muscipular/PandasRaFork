@@ -124,7 +124,7 @@ static uint32 status_calc_maxap(block_list *bl, uint64 maxap);
 static unsigned char status_calc_element(block_list *bl, status_change *sc, int32 element);
 static unsigned char status_calc_element_lv(block_list *bl, status_change *sc, int32 lv);
 static int32 status_calc_mode(block_list *bl, status_change *sc, int32 mode);
-static int32 status_get_hpbonus(block_list *bl, enum e_status_bonus type);
+static int32 status_get_hpbonus(block_list *bl, enum e_status_bonus type, int32* final_rate = nullptr);
 static int32 status_get_spbonus(block_list *bl, enum e_status_bonus type);
 static int32 status_get_apbonus(block_list *bl, enum e_status_bonus type);
 static uint32 status_calc_maxhp_pc( map_session_data& sd, uint32 vit );
@@ -3228,7 +3228,7 @@ void status_calc_pet_(pet_data *pd, uint8 opt)
  * @return bonus: total bonus for HP
  * @author [Cydh]
  */
-static int32 status_get_hpbonus(block_list *bl, enum e_status_bonus type) {
+static int32 status_get_hpbonus(block_list *bl, enum e_status_bonus type, int32* final_rate) {
 	int32 bonus = 0;
 
 	if (type == STATUS_BONUS_FIX) {
@@ -3290,14 +3290,16 @@ static int32 status_get_hpbonus(block_list *bl, enum e_status_bonus type) {
 		// !CHECKME: status_get_hpbonus shouldn't be used for SC from usable items
 		if (sc) {
 			//Increasing
+			// Players apply Gospel and Berserk together after ordinary MaxHP modifiers.
+			int32& late_bonus = final_rate ? *final_rate : bonus;
 			if(sc->getSCE(SC_INCMHPRATE))
-				bonus += sc->getSCE(SC_INCMHPRATE)->val1;
+				late_bonus += sc->getSCE(SC_INCMHPRATE)->val1;
 			if(sc->getSCE(SC_APPLEIDUN))
 				bonus += sc->getSCE(SC_APPLEIDUN)->val2;
 			if(sc->getSCE(SC_DELUGE))
 				bonus += sc->getSCE(SC_DELUGE)->val2;
 			if(sc->getSCE(SC_BERSERK))
-				bonus += 200; //+200%
+				late_bonus += 200;
 			if(sc->getSCE(SC_MERC_HPUP))
 				bonus += sc->getSCE(SC_MERC_HPUP)->val2;
 			if(sc->getSCE(SC_EPICLESIS))
@@ -3628,14 +3630,11 @@ static uint32 status_calc_maxhp_pc( map_session_data& sd, uint32 vit ){
 
 	dmax += status_get_hpbonus( &sd, STATUS_BONUS_FIX );
 
-	double equip_bonus = ( dmax * status_get_hpbonus_equip( &sd ) / 100 );
-	// TODO: using bMaxHP* for usable items may cause rounding issue
-	double item_bonus = ( dmax * status_get_hpbonus_item( &sd ) / 100 );
-
-	dmax += equip_bonus + item_bonus;
-
-	// Aegis accuracy
-	dmax += static_cast<int64>( dmax * status_get_hpbonus( &sd, STATUS_BONUS_RATE ) / 100 );
+	int32 final_rate = 0;
+	const int64 rate = static_cast<int64>(status_get_hpbonus_equip(&sd)) + status_get_hpbonus_item(&sd)
+		+ status_get_hpbonus(&sd, STATUS_BONUS_RATE, &final_rate);
+	dmax += dmax * rate / 100;
+	dmax += static_cast<int64>(dmax * final_rate / 100);
 
 	// Make sure it's not negative before casting to uint32
 	if( dmax < 1.0 ){

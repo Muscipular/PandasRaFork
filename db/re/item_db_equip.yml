@@ -246246,7 +246246,7 @@ Body:
          if (.@g>=ENCHANTGRADE_C) {
             bonus2 bSkillAtk,"SH_HOGOGONG_STRIKE",15;
             if (.@g>=ENCHANTGRADE_B) {
-               bonus bLongAtkRate,10;  /* note: 15 according to description */
+               bonus bLongAtkRate,15;
                if (.@g>=ENCHANTGRADE_A) {
                   bonus bPAtk,3*(.@r/2);
                }
