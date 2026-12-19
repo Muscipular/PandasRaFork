@@ -12605,14 +12605,27 @@ void clif_parse_WisMessage(int32 fd, map_session_data* sd)
 		return;
 	}
 
-	// if player is autotrading
-	#ifndef Pandas_Struct_Autotrade_Extend
-	if (dstsd->state.autotrade == 1){
-	#else
-	if ((dstsd->state.autotrade & AUTOTRADE_VENDING) ||
-		(dstsd->state.autotrade & AUTOTRADE_BUYINGSTORE)) {
-	#endif // Pandas_Struct_Autotrade_Extend
-		safesnprintf(output,sizeof(output),"%s is in autotrade mode and cannot receive whispered messages.", dstsd->status.name);
+	const char* reply = nullptr;
+#ifndef Pandas_Struct_Autotrade_Extend
+	if (dstsd->state.autotrade == 1)
+		reply = "%s is in autotrade mode and cannot receive whispered messages.";
+#else
+	const uint32 mode = dstsd->state.autotrade;
+	if (mode & AUTOTRADE_ENABLED) {
+		if (mode & (AUTOTRADE_VENDING | AUTOTRADE_BUYINGSTORE))
+			reply = msg_txt_cn(sd, 111);
+#if defined(Pandas_Player_Suspend_System) && defined(Pandas_BattleConfig_Suspend_Whisper_Response)
+		else if ((mode & AUTOTRADE_OFFLINE) && (battle_config.suspend_whisper_response & SUSPEND_MODE_OFFLINE))
+			reply = msg_txt_cn(sd, 112);
+		else if ((mode & AUTOTRADE_AFK) && (battle_config.suspend_whisper_response & SUSPEND_MODE_AFK))
+			reply = msg_txt_cn(sd, 113);
+		else if ((mode & AUTOTRADE_NORMAL) && (battle_config.suspend_whisper_response & SUSPEND_MODE_NORMAL))
+			reply = msg_txt_cn(sd, 114);
+#endif
+	}
+#endif // Pandas_Struct_Autotrade_Extend
+	if (reply != nullptr) {
+		safesnprintf(output, sizeof(output), reply, dstsd->status.name);
 		clif_wis_message(sd, wisp_server_name, output, strlen(output) + 1, 0);
 		return;
 	}
