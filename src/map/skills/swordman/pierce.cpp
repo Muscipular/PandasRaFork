@@ -15,12 +15,7 @@ void SkillPierce::modifyDamageData(Damage& dmg, const block_list& src, const blo
 }
 
 void SkillPierce::calculateSkillRatio(const Damage* wd, const block_list* src, const block_list* target, uint16 skill_lv, int32& base_skillratio, int32 mflag) const {
-	const status_change* sc = status_get_sc(src);
-
 	base_skillratio += 10 * skill_lv;
-
-	if (sc && sc->getSCE(SC_CHARGINGPIERCE_COUNT) && sc->getSCE(SC_CHARGINGPIERCE_COUNT)->val1 >= 10)
-		base_skillratio *= 2;
 }
 
 void SkillPierce::modifyHitRate(pec_int16& hit_rate, const block_list* src, const block_list* target, uint16 skill_lv) const {

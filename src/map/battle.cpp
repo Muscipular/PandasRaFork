@@ -4143,8 +4143,6 @@ static void battle_calc_skill_base_damage(struct Damage* wd, block_list *src,blo
 						damagevalue = damagevalue * (90 + 10 * pc_checkskill( sd, RK_DRAGONTRAINING )) / 100;
 					}
 				}
-				if (sc && sc->getSCE(SC_DRAGONIC_AURA))
-					damagevalue += damagevalue * sc->getSCE(SC_DRAGONIC_AURA)->val1 * 10 / 100;
 				ATK_ADD(wd->damage, wd->damage2, damagevalue);
 #ifdef RENEWAL
 				ATK_ADD(wd->weaponAtk, wd->weaponAtk2, damagevalue);
@@ -5611,8 +5609,12 @@ static struct Damage battle_calc_weapon_attack(block_list *src, block_list *targ
 				ATK_ADDRATE(wd.damage, wd.damage2, sd->bonus.non_crit_atk_rate);
 			}
 
-			if (wd.flag & BF_SHORT)
-				ATK_ADDRATE(wd.damage, wd.damage2, sd->bonus.short_attack_atk_rate);
+			if (wd.flag & BF_SHORT) {
+				int32 short_rate = sd->bonus.short_attack_atk_rate;
+				if (sc && sc->hasSCE(SC_GIANTGROWTH))
+					short_rate += 15;
+				ATK_ADDRATE(wd.damage, wd.damage2, short_rate);
+			}
 			if ((wd.flag & BF_LONG) && skill_id != RA_WUGBITE && skill_id != RA_WUGSTRIKE) {
 				int32 long_rate = sd->bonus.long_attack_atk_rate;
 				if (sc && sc->hasSCE(SC_UNLIMIT) && !(wd.flag & BF_MAGIC) && skill_id != RA_WUGDASH)

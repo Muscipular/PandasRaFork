@@ -1460,7 +1460,7 @@ int32 skill_additional_effect( block_list* src, block_list *bl, uint16 skill_id,
 					if((sce=sc->getSCE(SC_EDP)))
 						sc_start4(src,bl,SC_DPOISON,sce->val2, sce->val1,src->id,0,0,
 							skill_get_time2(ASC_EDP,sce->val1));
-					if ((sce = sc->getSCE(SC_LUXANIMA)) && rnd() % 100 < sce->val2)
+					if ((attack_type & BF_SHORT) && (sce = sc->getSCE(SC_LUXANIMA)) && rnd() % 100 < sce->val2)
 						skill_castend_nodamage_id(src, bl, RK_STORMBLAST, 1, tick, 0);
 				}
 			}
@@ -3168,22 +3168,6 @@ int64 skill_attack (int32 attack_type, block_list* src, block_list *dsrc, block_
 		case DK_SERVANT_W_DEMOL:// Only give servant's per target after damage calculation.
 			pc_addservantball( *sd );
 			break;
-		case KN_PIERCE:
-		case LK_SPIRALPIERCE:
-		case RK_HUNDREDSPEAR:
-		case DK_MADNESS_CRUSHER:
-			if (sc && sc->getSCE(SC_CHARGINGPIERCE)) {
-				if (sc->getSCE(SC_CHARGINGPIERCE_COUNT)) {
-					if (sc->getSCE(SC_CHARGINGPIERCE_COUNT)->val1 < 10) // If the charge count is below 10, add 1.
-						sc_start(src, src, SC_CHARGINGPIERCE_COUNT, 100, sc->getSCE(SC_CHARGINGPIERCE_COUNT)->val1 + 1, skill_get_time2(DK_CHARGINGPIERCE, 1));
-					else { // If charge count is 10, bonus damage is applied for 1 attack and then the count status ends.
-						clif_specialeffect(bl, 1767, AREA);
-						status_change_end(src, SC_CHARGINGPIERCE_COUNT);
-					}
-				} else // No count status detected? Start charge count at 1.
-					sc_start(src, src, SC_CHARGINGPIERCE_COUNT, 100, 1, skill_get_time2(DK_CHARGINGPIERCE, 1));
-			}
-			break;
 		case MG_FIREWALL:
 			if (tstatus->def_ele == ELE_FIRE || battle_check_undead(tstatus->race, tstatus->def_ele)) {
 				// Fire and undead units hit by firewall cannot be stopped for 2 seconds
@@ -4469,6 +4453,19 @@ int32 skill_castend_damage_id (block_list* src, block_list *bl, uint16 skill_id,
 
 	if( sc && sc->getSCE(SC_CURSEDCIRCLE_ATKER) ) //Should only remove after the skill has been casted.
 		status_change_end(src,SC_CURSEDCIRCLE_ATKER);
+
+	// 每个溅射目标读取相同层数，只有最外层施放负责累积或消耗。
+	if (!(flag & 1) && sc && sc->hasSCE(SC_CHARGINGPIERCE) &&
+		(skill_id == KN_PIERCE || skill_id == LK_SPIRALPIERCE || skill_id == RK_HUNDREDSPEAR || skill_id == DK_MADNESS_CRUSHER)) {
+		const auto* charge = sc->getSCE(SC_CHARGINGPIERCE_COUNT);
+		if (charge && charge->val1 >= 10) {
+			clif_specialeffect(bl, 1767, AREA);
+			status_change_end(src, SC_CHARGINGPIERCE_COUNT);
+		} else {
+			const int32 next = charge ? charge->val1 + 1 : 1;
+			sc_start(src, src, SC_CHARGINGPIERCE_COUNT, 100, next, skill_get_time2(DK_CHARGINGPIERCE, 1));
+		}
+	}
 
 	// TODO: Check if this unlock call is too early. Compare with skill_castend_nodamage_id, there it seems to be called correctly via deconstructor.
 	freeLock.unlock();

@@ -22,7 +22,7 @@ void SkillDragonicAura::calculateSkillRatio(const Damage* wd, const block_list* 
 	const status_data* sstatus = status_get_status_data(*src);
 	const status_data* tstatus = status_get_status_data(*target);
 
-	skillratio += 3650 * skill_lv + 10 * sstatus->pow;
+	skillratio += -100 + 3650 * skill_lv + 10 * sstatus->pow;
 	if (tstatus->race == RC_DEMIHUMAN || tstatus->race == RC_ANGEL)
 		skillratio += 150 * skill_lv;
 	RE_LVL_DMOD(100);

@@ -10215,6 +10215,23 @@ int32 pc_skillatk_bonus(map_session_data *sd, uint16 skill_id)
 
 	skill_id = skill_dummy2skill_id(skill_id);
 
+	switch (skill_id) {
+		case KN_PIERCE:
+		case LK_SPIRALPIERCE:
+		case RK_HUNDREDSPEAR:
+		case DK_MADNESS_CRUSHER:
+			if (const auto* charge = sd->sc.getSCE(SC_CHARGINGPIERCE_COUNT); charge && charge->val1 >= 10) {
+				if (const auto* pierce = sd->sc.getSCE(SC_CHARGINGPIERCE))
+					bonus += 10 * pierce->val1;
+			}
+			break;
+		case RK_DRAGONBREATH:
+		case RK_DRAGONBREATH_WATER:
+			if (const auto* aura = sd->sc.getSCE(SC_DRAGONIC_AURA))
+				bonus += 10 * aura->val1;
+			break;
+	}
+
 	for (auto &it : sd->skillatk) {
 		if (it.id == skill_id) {
 			bonus += it.val;

@@ -13,7 +13,6 @@ SkillMadnessCrusher::SkillMadnessCrusher() : SkillImplRecursiveDamageSplash(DK_M
 
 void SkillMadnessCrusher::calculateSkillRatio(const Damage* wd, const block_list* src, const block_list* target, uint16 skill_lv, int32& skillratio, int32 mflag) const {
 	const map_session_data* sd = BL_CAST(BL_PC, src);
-	const status_change* sc = status_get_sc(src);
 	const status_data* sstatus = status_get_status_data(*src);
 
 	skillratio += -100 + 1750 + 4350 * skill_lv;
@@ -27,6 +26,4 @@ void SkillMadnessCrusher::calculateSkillRatio(const Damage* wd, const block_list
 		}
 	}
 	RE_LVL_DMOD(100);
-	if (sc && sc->getSCE(SC_CHARGINGPIERCE_COUNT) && sc->getSCE(SC_CHARGINGPIERCE_COUNT)->val1 >= 10)
-		skillratio *= 2;
 }
