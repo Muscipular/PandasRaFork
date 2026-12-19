@@ -53,7 +53,8 @@ void SkillServantWeaponSign::castendDamageId(block_list* src, block_list* target
 		int8 count = MAX_SERVANT_SIGN;
 
 		ARR_FIND(0, count, i, sd->servant_sign[i] == target->id);
-		if (i == count) {
+		const bool new_sign = i == count;
+		if (new_sign) {
 			ARR_FIND(0, count, i, sd->servant_sign[i] == 0);
 			if (i == count) { // Max number of targets marked. Fail the skill.
 				clif_skill_fail( *sd, getSkillId(), USESKILL_FAIL );
@@ -65,9 +66,16 @@ void SkillServantWeaponSign::castendDamageId(block_list* src, block_list* target
 			sd->servant_sign[i] = target->id;
 		}
 
-		sc_start4(src, target, type, 100, src->id, i, skill_lv, 0, skill_get_time(getSkillId(), skill_lv));
-	} else if (md) // Monsters cannot track targets with this skill. Just give the status.
-		sc_start4(src, target, type, 100, 0, 0, skill_lv, 0, skill_get_time(getSkillId(), skill_lv));
+		if (!sc_start4(src, target, type, 100, src->id, i, skill_lv, 0, skill_get_time(getSkillId(), skill_lv))) {
+			if (new_sign)
+				sd->servant_sign[i] = 0;
+			clif_skill_fail(*sd, getSkillId(), USESKILL_FAIL);
+			flag |= SKILL_NOCONSUME_REQ;
+			return;
+		}
+	} else if (md && !sc_start4(src, target, type, 100, 0, 0, skill_lv, 0, skill_get_time(getSkillId(), skill_lv))) {
+		return;
+	}
 
 	// Apply the mark first so a lethal hit also clears the servant sign slot.
 	WeaponSkillImpl::castendDamageId(src, target, skill_lv, tick, flag);
