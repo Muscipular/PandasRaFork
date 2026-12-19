@@ -474,6 +474,14 @@ uint16 skill_dummy2skill_id(uint16 skill_id) {
 		case EM_ELEMENTAL_BUSTER_GROUND:
 		case EM_ELEMENTAL_BUSTER_POISON:
 			return EM_ELEMENTAL_BUSTER;
+		case EM_BURNING_FLAME:
+		case EM_FROZEN_HAIL:
+		case EM_STORM_RISE:
+		case EM_TERRA_BURST:
+		case EM_VENOM_BOMBARD:
+			return EM_ELEMENTAL_INTEGRATION;
+		case SKE_SEVENTH_KICK_S:
+			return SKE_SEVENTH_KICK;
 	}
 	return skill_id;
 }
