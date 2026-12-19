@@ -1255,6 +1255,73 @@ struct ZC_STORE_ITEMLIST_EQUIP {
 	struct EQUIPITEM_INFO list[MAX_ITEMLIST];
 } __attribute__((packed));
 
+#ifdef Pandas_Extended_Vending
+#if !(PACKETVER_MAIN_NUM >= 20200916 || PACKETVER_RE_NUM >= 20200723 || PACKETVER_ZERO_NUM >= 20221024)
+#error "Pandas_Extended_Vending requires Caravan V2 packets 0x0B3D, 0x0B40 and 0x0B64"
+#endif
+struct PACKET_ZC_VEND_CURRENCY {
+	uint16 packetType, packetLength;
+	uint32 ownerAid, storeId, currencyId, iconItemId;
+	uint64 balance;
+	uint8 type, context;
+} __attribute__((packed));
+DEFINE_PACKET_HEADER(ZC_VEND_CURRENCY, 0x2008);
+
+struct PACKET_ZC_VEND_CATALOG {
+	uint16 packetType, packetLength, version;
+	uint32 revision;
+	uint16 count, taxRate;
+	uint32 taxMin;
+	uint8 overMax;
+	uint32 maxPrice, maxZeny, maxCash;
+} __attribute__((packed));
+DEFINE_PACKET_HEADER(ZC_VEND_CATALOG, 0x2009);
+
+struct PACKET_ZC_VEND_CATALOG_ENTRY {
+	uint32 currencyId;
+	uint8 type;
+	uint32 itemId, iconItemId;
+	uint8 nameLen;
+} __attribute__((packed));
+
+struct PACKET_ZC_VEND_CHOICES {
+	uint16 packetType, packetLength;
+	uint32 revision, requestId;
+	uint16 timeoutSec, count;
+} __attribute__((packed));
+DEFINE_PACKET_HEADER(ZC_VEND_CHOICES, 0x200a);
+
+struct PACKET_ZC_VEND_CHOICE {
+	uint32 currencyId;
+	uint64 balance;
+} __attribute__((packed));
+
+struct PACKET_ZC_VEND_RESULT {
+	uint16 packetType, packetLength;
+	uint32 requestId;
+	uint8 result;
+} __attribute__((packed));
+DEFINE_PACKET_HEADER(ZC_VEND_RESULT, 0x200b);
+
+struct PACKET_CZ_VEND_CATALOG_ACK {
+	uint16 packetType, version;
+	uint32 revision;
+} __attribute__((packed));
+DEFINE_PACKET_HEADER(CZ_VEND_CATALOG_ACK, 0x0cf0);
+
+struct PACKET_CZ_VEND_SELECT {
+	uint16 packetType;
+	uint32 revision, requestId, currencyId;
+} __attribute__((packed));
+DEFINE_PACKET_HEADER(CZ_VEND_SELECT, 0x0cf1);
+
+static_assert(sizeof(PACKET_ZC_VEND_CURRENCY) == 30 && offsetof(PACKET_ZC_VEND_CURRENCY, balance) == 20);
+static_assert(sizeof(PACKET_ZC_VEND_CATALOG) == 31 && sizeof(PACKET_ZC_VEND_CATALOG_ENTRY) == 14);
+static_assert(sizeof(PACKET_ZC_VEND_CHOICES) == 16 && sizeof(PACKET_ZC_VEND_CHOICE) == 12);
+static_assert(sizeof(PACKET_ZC_VEND_RESULT) == 9);
+static_assert(sizeof(PACKET_CZ_VEND_CATALOG_ACK) == 8 && sizeof(PACKET_CZ_VEND_SELECT) == 14);
+#endif
+
 struct packet_equip_item {
 	int16 PacketType;
 	uint16 index;
@@ -3005,9 +3072,21 @@ struct PACKET_ZC_PC_PURCHASE_MYITEMLIST {
 	int16 packetType;
 	int16 packetLength;
 	uint32 AID;
+#ifdef Pandas_Extended_Vending
+	uint32 currencyId;
+	uint32 storeId;
+	uint64 balance;
+#endif
 	struct PACKET_ZC_PC_PURCHASE_MYITEMLIST_sub items[];
 } __attribute__((packed));
 DEFINE_PACKET_HEADER(ZC_PC_PURCHASE_MYITEMLIST, 0x0b40);
+#ifdef Pandas_Extended_Vending
+static_assert(offsetof(PACKET_ZC_PC_PURCHASE_MYITEMLIST, currencyId) == 8 &&
+	offsetof(PACKET_ZC_PC_PURCHASE_MYITEMLIST, storeId) == 12 &&
+	offsetof(PACKET_ZC_PC_PURCHASE_MYITEMLIST, balance) == 16 &&
+	offsetof(PACKET_ZC_PC_PURCHASE_MYITEMLIST, items) == 24 &&
+	sizeof(PACKET_ZC_PC_PURCHASE_MYITEMLIST) == 24 && sizeof(PACKET_ZC_PC_PURCHASE_MYITEMLIST_sub) == 58);
+#endif
 #else  // PACKETVER_MAIN_NUM >= 20200916 || PACKETVER_RE_NUM >= 20200723 || PACKETVER_ZERO_NUM >= 20221024
 struct PACKET_ZC_PC_PURCHASE_MYITEMLIST_sub {
 	uint32 price;
@@ -3153,9 +3232,19 @@ struct PACKET_ZC_PC_PURCHASE_ITEMLIST_FROMMC {
 	int16 packetLength;
 	uint32 AID;
 	uint32 venderId;
+#ifdef Pandas_Extended_Vending
+	uint32 currencyId;
+	uint64 balance;
+#endif
 	struct PACKET_ZC_PC_PURCHASE_ITEMLIST_FROMMC_sub items[];
 } __attribute__((packed));
 DEFINE_PACKET_HEADER(ZC_PC_PURCHASE_ITEMLIST_FROMMC, 0x0b3d)
+#ifdef Pandas_Extended_Vending
+static_assert(offsetof(PACKET_ZC_PC_PURCHASE_ITEMLIST_FROMMC, currencyId) == 12 &&
+	offsetof(PACKET_ZC_PC_PURCHASE_ITEMLIST_FROMMC, balance) == 16 &&
+	offsetof(PACKET_ZC_PC_PURCHASE_ITEMLIST_FROMMC, items) == 24 &&
+	sizeof(PACKET_ZC_PC_PURCHASE_ITEMLIST_FROMMC) == 24 && sizeof(PACKET_ZC_PC_PURCHASE_ITEMLIST_FROMMC_sub) == 64);
+#endif
 #elif PACKETVER >= 20100105
 struct PACKET_ZC_PC_PURCHASE_ITEMLIST_FROMMC_sub {
 	uint32 price;
@@ -3468,6 +3557,9 @@ struct PACKET_ZC_SEARCH_STORE_INFO_ACK_sub {
 	struct ItemOptions option_data[MAX_ITEM_OPTIONS];
 	uint8 refine;
 	uint8 grade;
+#ifdef Pandas_Extended_Vending
+	uint32 currencyId;
+#endif
 } __attribute__((packed));
 
 struct PACKET_ZC_SEARCH_STORE_INFO_ACK {
@@ -3479,6 +3571,10 @@ struct PACKET_ZC_SEARCH_STORE_INFO_ACK {
 	struct PACKET_ZC_SEARCH_STORE_INFO_ACK_sub items[];
 } __attribute__((packed));
 DEFINE_PACKET_HEADER(ZC_SEARCH_STORE_INFO_ACK, 0x0b64);
+#ifdef Pandas_Extended_Vending
+static_assert(sizeof(PACKET_ZC_SEARCH_STORE_INFO_ACK) == 7 && offsetof(PACKET_ZC_SEARCH_STORE_INFO_ACK, items) == 7 &&
+	offsetof(PACKET_ZC_SEARCH_STORE_INFO_ACK_sub, currencyId) == 142 && sizeof(PACKET_ZC_SEARCH_STORE_INFO_ACK_sub) == 146);
+#endif
 #elif PACKETVER_MAIN_NUM >= 20100817 || PACKETVER_RE_NUM >= 20100706 || defined(PACKETVER_ZERO)
 struct PACKET_ZC_SEARCH_STORE_INFO_ACK_sub {
 	uint32 storeId;
@@ -5597,8 +5693,16 @@ struct PACKET_ZC_STORE_ENTRY {
 	int16 packetType;
 	uint32 makerAID;
 	char storeName[MESSAGE_SIZE];
+#ifdef Pandas_Extended_Vending
+	uint32 storeId;
+	uint32 currencyId;
+#endif
 } __attribute__((packed));
 DEFINE_PACKET_HEADER(ZC_STORE_ENTRY, 0x0131);
+#ifdef Pandas_Extended_Vending
+static_assert(sizeof(PACKET_ZC_STORE_ENTRY) == 94 && offsetof(PACKET_ZC_STORE_ENTRY, storeId) == 86 &&
+	offsetof(PACKET_ZC_STORE_ENTRY, currencyId) == 90);
+#endif
 
 struct CZ_PURCHASE_ITEM_FROMMC {
 	int16 count;

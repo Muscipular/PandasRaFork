@@ -31,6 +31,9 @@
 #include "mob.hpp"
 #include "pc.hpp"
 #include "status.hpp"
+#ifdef Pandas_Extended_Vending
+#include "vending.hpp"
+#endif // Pandas_Extended_Vending
 
 using namespace rathena;
 
@@ -5193,6 +5196,10 @@ void itemdb_reload(void) {
 		status_calc_pc(sd, SCO_FORCE); // 
 	}
 	mapit_free(iter);
+#ifdef Pandas_Extended_Vending
+	// 刷新目录可能重发摊位信息, 须等所有玩家的背包指针更新完毕.
+	vending_currency_reload();
+#endif // Pandas_Extended_Vending
 }
 
 /**
@@ -5224,4 +5231,7 @@ void do_final_itemdb(void) {
 */
 void do_init_itemdb(void) {
 	itemdb_read();
+#ifdef Pandas_Extended_Vending
+	vending_currency_reload();
+#endif // Pandas_Extended_Vending
 }

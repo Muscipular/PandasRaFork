@@ -7,6 +7,9 @@
 #include <common/cbasetypes.hpp>
 
 #include "map.hpp" //MESSAGE_SIZE
+#ifdef Pandas_Extended_Vending
+#include "vending.hpp"
+#endif
 
 struct s_search_store_search;
 class map_session_data;
@@ -51,6 +54,9 @@ struct s_autotrader {
 	char title[MESSAGE_SIZE]; ///< Store name
 	uint32 limit; ///< Maximum zeny to be spent (for buyingstore)
 	uint16 count; ///< Number of item in store
+#ifdef Pandas_Extended_Vending
+	s_vend_currency currency;
+#endif
 	struct s_autotrade_entry **entries; ///< Store details
 	map_session_data *sd;
 };

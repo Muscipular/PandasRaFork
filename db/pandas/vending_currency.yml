@@ -1,0 +1,21 @@
+# 多货币露店的收款货币按下方顺序显示, 最多 64 项.
+# Id 必须是永久唯一的非零编号, 已使用的编号不可分配给其他资产.
+# Name 为 1 至 63 字节的 UTF-8 纯文本. Icon 为可选的客户端图标道具编号.
+# Item 使用道具的 AegisName. 省略 Icon 时使用道具显示编号.
+# 通过 @reloaditemdb 重载. 如需导入其他文件, 可使用 Footer.Imports.
+Header:
+  Type: VENDING_CURRENCY_DB
+  Version: 1
+
+Body:
+  - Id: 1
+    Type: Zeny
+    Name: 金币
+  # Cash 允许玩家之间转移商城点数 (#CASHPOINTS), 开放前请确认流通规则.
+  # - Id: 2
+  #   Type: Cash
+  #   Name: 商城点数
+  - Id: 3
+    Type: Item
+    Name: 秘银币
+    Item: Mithril_Coin

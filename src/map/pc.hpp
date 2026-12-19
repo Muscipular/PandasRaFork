@@ -871,6 +871,9 @@ public:
 	int32 vender_id;
 	int32 vend_num;
 	uint16 vend_skill_lv;
+#ifdef Pandas_Extended_Vending
+	s_vend_session exvend{};
+#endif
 	char message[MESSAGE_SIZE];
 	struct s_vending vending[MAX_VENDING];
 
@@ -1586,6 +1589,7 @@ uint8 pc_inventoryblank( const map_session_data* sd );
 uint16 pc_inventoryblank( const map_session_data* sd );
 #endif // Pandas_FuncExtend_Increase_Inventory
 int16 pc_search_inventory( const map_session_data* sd, t_itemid nameid);
+e_additem_result pc_inventory_destination(const item* slots, uint16 limit, const item& incoming, int32 amount, const item_data& data, int16& index);
 char pc_payzeny(map_session_data *sd, int32 zeny, enum e_log_pick_type type, uint32 log_charid = 0);
 enum e_additem_result pc_additem(map_session_data *sd, struct item *item, int32 amount, e_log_pick_type log_type, bool favorite=false);
 char pc_getzeny(map_session_data *sd, int32 zeny, enum e_log_pick_type type, uint32 log_charid = 0);

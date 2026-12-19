@@ -69,6 +69,9 @@ struct s_search_store_search {
 
 struct s_search_store_info_item {
 	int32 store_id;
+#ifdef Pandas_Extended_Vending
+	uint32 currency_id = 0;
+#endif
 	uint32 account_id;
 	char store_name[MESSAGE_SIZE];
 	t_itemid nameid;

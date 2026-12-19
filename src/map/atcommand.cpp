@@ -4497,6 +4497,14 @@ ACMD_FUNC(reloadbattleconf){
 
 	battle_config_read(BATTLE_CONF_FILENAME);
 
+#ifdef Pandas_Extended_Vending
+	if (!vending_currency_reload() && (prev_config.vending_tax != battle_config.vending_tax ||
+		prev_config.vending_tax_min != battle_config.vending_tax_min ||
+		prev_config.vending_over_max != battle_config.vending_over_max ||
+		prev_config.vending_max_value != battle_config.vending_max_value))
+		vending_catalog_changed();
+#endif
+
 	if( prev_config.item_rate_mvp          != battle_config.item_rate_mvp
 	||  prev_config.item_rate_common       != battle_config.item_rate_common
 	||  prev_config.item_rate_common_boss  != battle_config.item_rate_common_boss
@@ -6932,6 +6940,12 @@ ACMD_FUNC(changelook)
 ACMD_FUNC(autotrade) {
 	nullpo_retr(-1, sd);
 
+#ifdef Pandas_Extended_Vending
+	if (sd->state.vending && sd->exvend.frozen) {
+		clif_displaymessage(fd, msg_txt(sd, 3141));
+		return -1;
+	}
+#endif
 	if( map_getmapflag(sd->m, MF_AUTOTRADE) != battle_config.autotrade_mapflag ) {
 		clif_displaymessage(fd, msg_txt(sd,1179)); // Autotrade is not allowed on this map.
 		return -1;

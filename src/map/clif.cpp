@@ -7960,6 +7960,18 @@ void clif_cart_delitem( const map_session_data& sd, int32 index, int32 amount ){
 }
 
 
+#ifdef Pandas_Extended_Vending
+static void clif_parse_VendCatalogAck(int32 fd, map_session_data* sd) {
+	const auto* p = reinterpret_cast<const PACKET_CZ_VEND_CATALOG_ACK*>(RFIFOP(fd, 0));
+	vending_catalog_ack(*sd, p->version, p->revision);
+}
+
+static void clif_parse_VendSelect(int32 fd, map_session_data* sd) {
+	const auto* p = reinterpret_cast<const PACKET_CZ_VEND_SELECT*>(RFIFOP(fd, 0));
+	vending_choose(*sd, p->revision, p->requestId, p->currencyId);
+}
+#endif
+
 /// Opens the shop creation menu.
 /// 012d <num>.W (ZC_OPENSTORE)
 /// num:
@@ -7988,6 +8000,10 @@ void clif_showvendingboard( map_session_data& sd, enum send_target target, block
 	p.makerAID = sd.status.account_id;
 	safestrncpy( p.storeName, sd.message, sizeof( p.storeName ) );
 
+#ifdef Pandas_Extended_Vending
+	p.storeId = sd.vender_id;
+	p.currencyId = sd.exvend.currency.id;
+#endif
 	clif_send( &p, sizeof( p ), tbl, target );
 }
 
@@ -7998,6 +8014,7 @@ void clif_showvendingboard(block_list* bl, const char* name, enum send_target ta
 		target = AREA_WOS;
 	}
 
+	// NPC 招牌沿用同一包长，摊位和币种编号均为零。
 	PACKET_ZC_STORE_ENTRY p = {};
 
 	p.packetType = HEADER_ZC_STORE_ENTRY;
@@ -8038,6 +8055,10 @@ void clif_vendinglist( map_session_data& sd, map_session_data& vsd ){
 #if PACKETVER >= 20100105
 	p->venderId = vsd.vender_id;
 #endif
+#ifdef Pandas_Extended_Vending
+	p->currencyId = vsd.exvend.currency.id;
+	p->balance = vending_balance(sd, vsd.exvend.currency);
+#endif
 
 	for( int32 i = 0, count = 0; i < vsd.vend_num; i++ ){
 		PACKET_ZC_PC_PURCHASE_ITEMLIST_FROMMC_sub& entry = p->items[count];
@@ -8062,7 +8083,7 @@ void clif_vendinglist( map_session_data& sd, map_session_data& vsd ){
 #if PACKETVER >= 20160921
 		entry.location = pc_equippoint_sub( &sd, data );
 		entry.viewSprite = data->look;
-#if PACKETVER_MAIN_NUM >= 20200916 || PACKETVER_RE_NUM >= 20200724
+#if PACKETVER_MAIN_NUM >= 20200916 || PACKETVER_RE_NUM >= 20200723 || PACKETVER_ZERO_NUM >= 20221024
 		entry.grade = vsd.cart.u.items_cart[index].enchantgrade;
 #endif
 #endif
@@ -8119,6 +8140,11 @@ void clif_openvending( const map_session_data& sd ){
 	p->packetType = HEADER_ZC_PC_PURCHASE_MYITEMLIST;
 	p->packetLength = sizeof( *p );
 	p->AID = sd.id;
+#ifdef Pandas_Extended_Vending
+	p->currencyId = sd.exvend.currency.id;
+	p->storeId = sd.vender_id;
+	p->balance = vending_balance(sd, sd.exvend.currency);
+#endif
 
 	for( int32 i = 0; i < sd.vend_num; i++ ) {
 		PACKET_ZC_PC_PURCHASE_MYITEMLIST_sub& entry = p->items[i];
@@ -8135,7 +8161,7 @@ void clif_openvending( const map_session_data& sd ){
 		clif_addcards( &entry.slot, &sd.cart.u.items_cart[index] );
 #if PACKETVER >= 20150226
 		clif_add_random_options( entry.option_data, sd.cart.u.items_cart[index] );
-#if PACKETVER_MAIN_NUM >= 20200916 || PACKETVER_RE_NUM >= 20200724
+#if PACKETVER_MAIN_NUM >= 20200916 || PACKETVER_RE_NUM >= 20200723 || PACKETVER_ZERO_NUM >= 20221024
 		entry.grade = sd.cart.u.items_cart[index].enchantgrade;
 #endif
 #endif
@@ -11349,6 +11375,9 @@ void clif_parse_LoadEndAck(int32 fd,map_session_data *sd)
 
 	sd->state.warping = 0;
 
+#ifdef Pandas_Extended_Vending
+	vending_send_catalog(*sd);
+#endif
 	// look
 #if PACKETVER < 4
 	clif_changelook(sd,LOOK_WEAPON,sd->status.weapon);
@@ -14894,6 +14923,10 @@ void clif_parse_CloseVending(int32 fd, map_session_data* sd)
 /// 0130 <account id>.L
 void clif_parse_VendingListReq(int32 fd, map_session_data* sd)
 {
+#ifdef Pandas_Extended_Vending
+	vending_clear_view(*sd);
+	searchstore_clearremote(*sd);
+#endif
 	if( sd->npc_id ) {// using an NPC
 		return;
 	}
@@ -14904,12 +14937,17 @@ void clif_parse_VendingListReq(int32 fd, map_session_data* sd)
 /// Shop item(s) purchase request.
 /// 0134 <packet len>.W <account id>.L { <amount>.W <index>.W }* (CZ_PC_PURCHASE_ITEMLIST_FROMMC)
 void clif_parse_PurchaseReq(int32 fd, map_session_data* sd){
+#ifdef Pandas_Extended_Vending
+	// 旧请求不携带摊位编号，无法校验浏览凭证。
+	vending_clear_view(*sd);
+#else
 	const PACKET_CZ_PC_PURCHASE_ITEMLIST_FROMMC* p = reinterpret_cast<PACKET_CZ_PC_PURCHASE_ITEMLIST_FROMMC*>( RFIFOP( fd, 0 ) );
 
 	vending_purchasereq( sd, p->AID, sd->vended_id, (uint8*)p->list, ( p->packetLength - sizeof( *p ) ) / sizeof( p->list[0] ) );
 
 	// whether it fails or not, the buy window is closed
 	sd->vended_id = 0;
+#endif
 }
 
 
@@ -14919,6 +14957,13 @@ void clif_parse_PurchaseReq2(int32 fd, map_session_data* sd){
 #if PACKETVER >= 20100105
 	const PACKET_CZ_PC_PURCHASE_ITEMLIST_FROMMC2* p = reinterpret_cast<PACKET_CZ_PC_PURCHASE_ITEMLIST_FROMMC2*>( RFIFOP( fd, 0 ) );
 
+#ifdef Pandas_Extended_Vending
+	if (p->packetLength < static_cast<int16>(sizeof(*p)) ||
+		(p->packetLength - sizeof(*p)) % sizeof(p->list[0]) != 0) {
+		vending_clear_view(*sd);
+		return;
+	}
+#endif
 	vending_purchasereq( sd, p->AID, p->UniqueID, (uint8*)p->list, ( p->packetLength - sizeof( *p ) ) / sizeof( p->list[0] ) );
 
 	// whether it fails or not, the buy window is closed
@@ -14944,6 +14989,28 @@ void clif_parse_OpenVending(int32 fd, map_session_data* sd){
 	const char* message = RFIFOCP(fd,info->pos[1]);
 	const uint8* data = (uint8*)RFIFOP(fd,info->pos[3]);
 
+#ifdef Pandas_Extended_Vending
+	if (sd->exvend.phase != e_vend_phase::editing)
+		return;
+	const int32 header = cmd == 0x12f ? 84 : 85;
+	if (len < header || (len - header) % 8 != 0 || !vending_can_prepare(*sd)) {
+		vending_cancel_prepare(*sd);
+		clif_openvending_ack(*sd, OPENSTORE2_FAILED);
+		return;
+	}
+	if (cmd != 0x12f && !RFIFOB(fd, info->pos[2])) {
+		vending_cancel_prepare(*sd);
+		return;
+	}
+	char title[81]{};
+	memcpy(title, message, 80);
+	if (!title[0]) {
+		vending_cancel_prepare(*sd);
+		clif_openvending_ack(*sd, OPENSTORE2_FAILED);
+	} else if (vending_openvending(*sd, title, data, (len - header) / 8, nullptr)) {
+		vending_cancel_prepare(*sd);
+	}
+#else
 	if(cmd == 0x12f){ // (CZ_REQ_OPENSTORE)
 		len -= 84;
 	}
@@ -14973,6 +15040,7 @@ void clif_parse_OpenVending(int32 fd, map_session_data* sd){
 		return;
 
 	vending_openvending(*sd, message, data, len/8, nullptr);
+#endif
 }
 
 
@@ -20384,6 +20452,10 @@ void clif_search_store_info_ack( const map_session_data& sd ){
 	uint32 start = sd.searchstore.pages * SEARCHSTORE_RESULTS_PER_PAGE ;
 	uint32 end = umin( static_cast<uint32>( sd.searchstore.items.size() ), start + SEARCHSTORE_RESULTS_PER_PAGE );
 
+#ifdef Pandas_Extended_Vending
+	if (start > end || (sd.searchstore.type == SEARCHTYPE_VENDING && !vending_ready(sd)))
+		return;
+#endif
 	PACKET_ZC_SEARCH_STORE_INFO_ACK* p = reinterpret_cast<PACKET_ZC_SEARCH_STORE_INFO_ACK*>( packet_buffer );
 
 	p->packetType = HEADER_ZC_SEARCH_STORE_INFO_ACK;
@@ -20403,6 +20475,9 @@ void clif_search_store_info_ack( const map_session_data& sd ){
 		PACKET_ZC_SEARCH_STORE_INFO_ACK_sub& entry = p->items[count];
 
 		entry.storeId = ssitem->store_id;
+#ifdef Pandas_Extended_Vending
+		entry.currencyId = sd.searchstore.type == SEARCHTYPE_VENDING ? ssitem->currency_id : 0;
+#endif
 		entry.AID = ssitem->account_id;
 		safestrncpy( entry.shopName, ssitem->store_name, MESSAGE_SIZE );
 		entry.itemId = client_nameid( ssitem->nameid );
@@ -20423,7 +20498,7 @@ void clif_search_store_info_ack( const map_session_data& sd ){
 		clif_addcards( &entry.slot, &it );
 #if PACKETVER >= 20150226
 		clif_add_random_options( entry.option_data, it );
-#if PACKETVER_MAIN_NUM >= 20200916 || PACKETVER_RE_NUM >= 20200724
+#if PACKETVER_MAIN_NUM >= 20200916 || PACKETVER_RE_NUM >= 20200723 || PACKETVER_ZERO_NUM >= 20221024
 		entry.grade = ssitem->enchantgrade;
 #endif
 #endif

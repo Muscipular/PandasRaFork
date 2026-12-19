@@ -124,6 +124,12 @@ void searchstore_query(map_session_data& sd, e_searchstore_searchtype type, uint
 	if( !sd.searchstore.open )
 		return;
 
+#ifdef Pandas_Extended_Vending
+	if (type == SEARCHTYPE_VENDING && !vending_ready(sd)) {
+		clif_search_store_info_failed(sd, SSI_FAILED_NOTHING_SEARCH_ITEM);
+		return;
+	}
+#endif
 	if( ( store_searchall = searchstore_getsearchallfunc(type) ) == nullptr ) {
 		ShowError("searchstore_query: Unknown search type %u (account_id=%d).\n", type, sd.id);
 		return;

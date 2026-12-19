@@ -4,6 +4,10 @@
 #include "intif.hpp"
 
 #include <cstdlib>
+#ifdef Pandas_Extended_Vending
+#include <deque>
+#include <map>
+#endif
 
 #include <common/malloc.hpp>
 #include <common/mmo.hpp>
@@ -2643,6 +2647,11 @@ static void intif_parse_Mail_send(int32 fd)
 
 	memcpy(&msg, RFIFOP(fd,4), sizeof(struct mail_message));
 	fail = (msg.id == 0);
+#ifdef Pandas_Extended_Vending
+	if (fail && msg.send_id == 0)
+		ShowWarning("intif_parse_Mail_send: 系统邮件投递失败 (CID=%u, title=%.*s).\n",
+			msg.dest_id, static_cast<int>(sizeof(msg.title)), msg.title);
+#endif
 
 	// notify sender
 	sd = map_charid2sd(msg.send_id);
@@ -3449,6 +3458,39 @@ void intif_parse_itembound_store2gstorage(int32 fd) {
 }
 #endif
 
+#ifdef Pandas_Extended_Vending
+// 角色服按请求顺序响应。普通存档也占一个位置，防止旧回执被误认作开店或成交回执。
+struct s_vend_ticket {
+	uint32 request;
+	s_vend_save trade;
+};
+static std::map<std::pair<uint32, uint8>, std::deque<s_vend_ticket>> vending_requests;
+
+static s_vend_ticket vending_reply(uint32 aid, uint8 type) {
+	auto it = vending_requests.find({aid, type});
+	if (it == vending_requests.end())
+		return {};
+	const auto ticket = it->second.front();
+	it->second.pop_front();
+	if (it->second.empty())
+		vending_requests.erase(it);
+	return ticket;
+}
+
+void vending_storage_disconnect() {
+	for (const auto& [key, queue] : vending_requests)
+		for (const auto& ticket : queue)
+			if (ticket.trade.store)
+				vending_finish_save(ticket.trade, key.second, key.first, false);
+	vending_requests.clear();
+	map_foreachpc([](map_session_data* sd, va_list) -> int32 {
+		if (sd->exvend.phase == e_vend_phase::saving || sd->exvend.phase == e_vend_phase::loading)
+			vending_cancel_prepare(*sd);
+		return 0;
+	});
+}
+#endif
+
 /**
  * Receive inventory/cart/storage data for player
  * IZ 0x388a <size>.W <type>.B <account_id>.L <result>.B <storage>.?B
@@ -3468,6 +3510,28 @@ static bool intif_parse_StorageReceived(int32 fd)
 	map_session_data *sd = map_id2sd(account_id);
 	struct s_storage *stor, *p; //storage
 	size_t sz_stor = sizeof(struct s_storage);
+
+#ifdef Pandas_Extended_Vending
+	if (type == TABLE_CART) {
+		const uint32 request = vending_reply(account_id, 0).request;
+		if (request) {
+			if (!sd || sd->exvend.request != request || sd->exvend.phase != e_vend_phase::loading)
+				return false;
+			if (packet_len != 10 + packet_offset + sz_stor || !RFIFOB(fd, 9 + packet_offset)
+				|| sd->cart.status || sd->cart.dirty) {
+				vending_cancel_prepare(*sd);
+				return false;
+			}
+			const auto* cart = reinterpret_cast<const s_storage*>(RFIFOP(fd, 10 + packet_offset));
+			if (cart->type != TABLE_CART || cart->id != sd->status.char_id || cart->max_amount > MAX_CART) {
+				vending_cancel_prepare(*sd);
+				return false;
+			}
+		} else if (sd && sd->exvend.phase == e_vend_phase::loading) {
+			return false;
+		}
+	}
+#endif
 
 	if (!sd) {
 		ShowError("intif_parse_StorageReceived: No player online for receiving inventory/cart/storage data (AID: %d)\n", account_id);
@@ -3549,6 +3613,16 @@ static bool intif_parse_StorageReceived(int32 fd)
 
 		case TABLE_CART:
 			pc_check_available_item(sd, ITMCHK_CART);
+#ifdef Pandas_Extended_Vending
+			if (sd->exvend.phase == e_vend_phase::loading) {
+				clif_clearcart(sd->fd);
+				clif_cartlist(sd);
+				vending_cart_ready(*sd);
+				break;
+			}
+			if (sd->exvend.phase == e_vend_phase::saving)
+				break;
+#endif
 #ifndef Pandas_Fix_Autotrade_HeadView_Missing
 	#ifndef Pandas_Struct_Autotrade_Extend
 			if (sd->state.autotrade) {
@@ -3626,6 +3700,27 @@ static bool intif_parse_StorageReceived_hook(int32 fd) {
  */
 static void intif_parse_StorageSaved(int32 fd)
 {
+#ifdef Pandas_Extended_Vending
+	if (RFIFOB(fd, 7) == TABLE_CART || RFIFOB(fd, 7) == TABLE_INVENTORY) {
+		const uint32 aid = RFIFOL(fd, 2);
+		const uint8 type = RFIFOB(fd, 7);
+		const auto ticket = vending_reply(aid, type);
+		if (ticket.trade.store)
+			vending_finish_save(ticket.trade, type, aid, RFIFOB(fd, 6) != 0);
+		const uint32 request = ticket.request;
+		auto* sd = map_id2sd(aid);
+		if (request) {
+			if (!sd || sd->exvend.request != request || sd->exvend.phase != e_vend_phase::saving)
+				return;
+			sd->exvend.phase = e_vend_phase::loading;
+			if (!RFIFOB(fd, 6) || !intif_storage_request(sd, TABLE_CART, 0, STOR_MODE_ALL))
+				vending_cancel_prepare(*sd);
+			return;
+		}
+		if (type == TABLE_CART && RFIFOB(fd, 6) && sd && sd->exvend.phase != e_vend_phase::idle)
+			return;
+	}
+#endif
 	if (RFIFOB(fd, 6)) {
 		switch (RFIFOB(fd, 7)) {
 			case TABLE_INVENTORY: //inventory
@@ -3732,6 +3827,11 @@ bool intif_storage_request( const map_session_data* sd, enum storage_type type, 
 	WFIFOL(inter_fd, 7) = sd->status.char_id;
 	WFIFOB(inter_fd, 11) = stor_id;
 	WFIFOB(inter_fd, 12) = mode;
+#ifdef Pandas_Extended_Vending
+	if (type == TABLE_CART)
+		vending_requests[{sd->status.account_id, 0}].push_back({
+			sd->exvend.phase == e_vend_phase::loading ? sd->exvend.request : 0, {}});
+#endif
 	WFIFOSET(inter_fd, 13);
 	return true;
 }
@@ -3753,6 +3853,16 @@ bool intif_storage_save( const map_session_data* sd, s_storage* stor )
 	if (CheckForCharServer())
 		return false;
 
+#ifdef Pandas_Extended_Vending
+	if (stor->type == TABLE_CART || stor->type == TABLE_INVENTORY) {
+		const uint32 request = stor->type == TABLE_CART && sd->exvend.phase == e_vend_phase::saving
+			? sd->exvend.request : 0;
+		const auto& trade = sd->exvend.saving;
+		if (trade.store)
+			vending_track_save(trade.store);
+		vending_requests[{sd->status.account_id, static_cast<uint8>(stor->type)}].push_back({request, trade});
+	}
+#endif
 #ifdef Pandas_Fix_Storage_DirtyFlag_Override
 	// 保存请求发出后, 若期间又有增删改操作, 对应路径会重新将该标记置为 true.
 	stor->dirty_when_saving = false;

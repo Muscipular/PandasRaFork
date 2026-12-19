@@ -9311,6 +9311,11 @@ static const struct _battle_data {
 	{ "identify_event_mode",                &battle_config.identify_event_mode,             0,      0,      1,              },
 #endif // Pandas_BattleConfig_Identify_Event_Mode
 
+#ifdef Pandas_Extended_Vending
+	{ "extended_vending_trade_info",        &battle_config.extended_vending_trade_info,     1,      0,      1,              },
+	{ "extended_vending_report",            &battle_config.extended_vending_report,         0,      0,      1,              },
+#endif // Pandas_Extended_Vending
+
 	// PYHELP - BATTLECONFIG - INSERT POINT - <Section 3>
 #include <custom/battle_config_init.inc>
 };
@@ -9322,6 +9327,10 @@ bool battle_data_isset[ARRAYLENGTH(battle_data)];
 /*==========================
  * Set battle settings
  *--------------------------*/
+#ifdef Pandas_Extended_Vending
+// 批量读配置时等待所有 import 完成，单独 setbattleflag 则立即更新客户端目录。
+static bool reading_battle_config = false;
+#endif
 int32 battle_set_value(const char* w1, const char* w2)
 {
 	int32 val = config_switch(w2);
@@ -9339,7 +9348,17 @@ int32 battle_set_value(const char* w1, const char* w2)
 #ifdef Pandas_BattleConfig_Verification
 	battle_data_isset[i] = true;
 #endif // Pandas_BattleConfig_Verification
+#ifdef Pandas_Extended_Vending
+	const auto* setting = battle_data[i].val;
+	const bool refresh = !reading_battle_config && *setting != val &&
+		(setting == &battle_config.vending_tax || setting == &battle_config.vending_tax_min ||
+		setting == &battle_config.vending_over_max || setting == &battle_config.vending_max_value);
+#endif
 	*battle_data[i].val = val;
+#ifdef Pandas_Extended_Vending
+	if (refresh)
+		vending_catalog_changed();
+#endif
 	return 1;
 }
 
@@ -9622,6 +9641,9 @@ int32 battle_config_read(const char* cfgName)
 {
 	FILE* fp;
 	static int32 count = 0;
+#ifdef Pandas_Extended_Vending
+	reading_battle_config = true;
+#endif
 
 	if (count == 0)
 		battle_set_defaults();
@@ -9701,8 +9723,12 @@ int32 battle_config_read(const char* cfgName)
 	}
 #endif // Pandas_BattleConfig_Verification
 
-	if (count == 0)
+	if (count == 0) {
 		battle_adjust_conf();
+#ifdef Pandas_Extended_Vending
+		reading_battle_config = false;
+#endif
+	}
 
 	return 0;
 }

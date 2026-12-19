@@ -6222,7 +6222,8 @@ int32 pc_paycash(map_session_data *sd, int32 price, int32 points, e_log_pick_typ
 	}
 
 	if( cash ){
-		pc_setaccountreg(sd, add_str(CASHPOINT_VAR), sd->cashPoints - cash);
+		if (!pc_setaccountreg(sd, add_str(CASHPOINT_VAR), sd->cashPoints - cash))
+			return -1;
 		sd->cashPoints -= cash;
 		log_cash( sd, type, LOG_CASH_TYPE_CASH, -cash );
 	}
@@ -6267,7 +6268,8 @@ int32 pc_getcash(map_session_data *sd, int32 cash, int32 points, e_log_pick_type
 			cash = MAX_CASHPOINT-sd->cashPoints;
 		}
 
-		pc_setaccountreg(sd, add_str(CASHPOINT_VAR), sd->cashPoints+cash);
+		if (!pc_setaccountreg(sd, add_str(CASHPOINT_VAR), sd->cashPoints+cash))
+			return -1;
 		sd->cashPoints += cash;
 		log_cash( sd, type, LOG_CASH_TYPE_CASH, cash );
 
@@ -6316,6 +6318,40 @@ int16 pc_search_inventory( const map_session_data* sd, t_itemid nameid) {
 	return ( i < MAX_INVENTORY ) ? i : -1;
 }
 
+// 露店预检使用背包副本，实际入包必须遵守相同的堆叠和栏位规则。
+e_additem_result pc_inventory_destination(const item* slots, uint16 limit, const item& incoming, int32 amount, const item_data& data, int16& index) {
+	if (amount <= 0 || !incoming.nameid)
+		return ADDITEM_INVALID;
+	if (amount > MAX_AMOUNT)
+		return ADDITEM_OVERAMOUNT;
+	if (data.stack.inventory && amount > data.stack.amount)
+		return ADDITEM_STACKLIMIT;
+
+	int16 empty = -1;
+	const bool stackable = itemdb_isstackable2(&data) && !incoming.expire_time;
+	for (int16 i = 0; i < MAX_INVENTORY; ++i) {
+		const auto& current = slots[i];
+		if (!current.nameid && empty < 0 && i < limit) {
+			empty = i;
+			if (!stackable)
+				break;
+		}
+		if (!stackable || current.nameid != incoming.nameid || current.bound != incoming.bound ||
+			current.expire_time || current.unique_id != incoming.unique_id ||
+			memcmp(current.card, incoming.card, sizeof(current.card)))
+			continue;
+		if (i >= limit || amount > MAX_AMOUNT - current.amount ||
+			(data.stack.inventory && amount > data.stack.amount - current.amount))
+			return ADDITEM_OVERAMOUNT;
+		index = i;
+		return ADDITEM_SUCCESS;
+	}
+	if (empty < 0)
+		return ADDITEM_OVERITEM;
+	index = empty;
+	return ADDITEM_SUCCESS;
+}
+
 /** Attempt to add a new item to player inventory
  * @param sd
  * @param item_data
@@ -6362,37 +6398,12 @@ enum e_additem_result pc_additem(map_session_data *sd,struct item *item,int32 am
 	if (id->flag.guid && !item->unique_id)
 		item->unique_id = pc_generate_unique_id(sd);
 
-	// Stackable | Non Rental
-	if( itemdb_isstackable2(id) && item->expire_time == 0 ) {
-		for( i = 0; i < MAX_INVENTORY; i++ ) {
-			if( sd->inventory.u.items_inventory[i].nameid == item->nameid &&
-				sd->inventory.u.items_inventory[i].bound == item->bound &&
-				sd->inventory.u.items_inventory[i].expire_time == 0 &&
-				sd->inventory.u.items_inventory[i].unique_id == item->unique_id &&
-				memcmp(&sd->inventory.u.items_inventory[i].card, &item->card, sizeof(item->card)) == 0 ) {
-				if( amount > MAX_AMOUNT - sd->inventory.u.items_inventory[i].amount || ( id->stack.inventory && amount > id->stack.amount - sd->inventory.u.items_inventory[i].amount ) )
-					return ADDITEM_OVERAMOUNT;
-				// If the item is in the inventory already, but the player is not allowed to use that many slots anymore
-				if( i >= sd->status.inventory_slots ){
-					return ADDITEM_OVERAMOUNT;
-				}
-				sd->inventory.u.items_inventory[i].amount += amount;
-				clif_additem(sd,i,amount,0);
-				break;
-			}
-		}
-	}else{
-		i = MAX_INVENTORY;
- 	}
-
-	if (i >= MAX_INVENTORY) {
-		i = pc_search_inventory(sd,0);
-		if( i < 0 )
-			return ADDITEM_OVERITEM;
-		if( i >= sd->status.inventory_slots ){
-			return ADDITEM_OVERITEM;
-		}
-
+	const auto destination = pc_inventory_destination(sd->inventory.u.items_inventory, sd->status.inventory_slots, *item, amount, *id, i);
+	if (destination != ADDITEM_SUCCESS)
+		return destination;
+	if (sd->inventory.u.items_inventory[i].nameid) {
+		sd->inventory.u.items_inventory[i].amount += amount;
+	} else {
 		memcpy(&sd->inventory.u.items_inventory[i], item, sizeof(sd->inventory.u.items_inventory[0]));
 		// clear equip and equip switch fields first, just in case
 		if( item->equip )
@@ -6407,10 +6418,8 @@ enum e_additem_result pc_additem(map_session_data *sd,struct item *item,int32 am
 
 		if (!itemdb_isstackable2(id) || id->flag.guid)
 			sd->inventory.u.items_inventory[i].unique_id = item->unique_id ? item->unique_id : pc_generate_unique_id(sd);
-
-		clif_additem(sd,i,amount,0);
 	}
-
+	clif_additem(sd,i,amount,0);
 	log_pick_pc(sd, log_type, amount, &sd->inventory.u.items_inventory[i]);
 
 #ifdef Pandas_Item_Amulet_System
@@ -10431,6 +10440,9 @@ int32 pc_dead(map_session_data *sd,block_list *src, uint16 skill_id)
 		}
 	}
 
+#ifdef Pandas_Extended_Vending
+	vending_leave(*sd);
+#endif
 	for(k = 0; k < MAX_DEVOTION; k++) {
 		if (sd->devotion[k]){
 			map_session_data *devsd = map_id2sd(sd->devotion[k]);

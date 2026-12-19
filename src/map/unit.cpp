@@ -3670,6 +3670,9 @@ int32 unit_remove_map_(block_list *bl, clr_type clrtype, const char* file, int32
 		case BL_PC: {
 			map_session_data *sd = (map_session_data*)bl;
 
+#ifdef Pandas_Extended_Vending
+			vending_leave(*sd);
+#endif
 			if(sd->shadowform_id) { // If shadow target has leave the map
 			    block_list *d_bl = map_id2bl(sd->shadowform_id);
 

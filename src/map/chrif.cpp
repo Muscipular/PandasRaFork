@@ -296,10 +296,11 @@ int32 chrif_save(map_session_data *sd, int32 flag) {
 
 	if (sd->storage.dirty)
 		storage_storagesave(sd);
+	bool storage_saved = true;
 	if (flag&CSAVE_INVENTORY)
-		intif_storage_save(sd,&sd->inventory);
+		storage_saved &= intif_storage_save(sd,&sd->inventory);
 	if (flag&CSAVE_CART)
-		intif_storage_save(sd,&sd->cart);
+		storage_saved &= intif_storage_save(sd,&sd->cart);
 
 	//For data sync
 	if (sd->state.storage_flag == 2)
@@ -340,7 +341,7 @@ int32 chrif_save(map_session_data *sd, int32 flag) {
 	if (sd->achievement_data.save)
 		intif_achievement_save(sd);
 
-	return 0;
+	return storage_saved ? 0 : -1;
 }
 
 // connects to char-server (plaintext)
@@ -1542,6 +1543,9 @@ void chrif_on_disconnect(void) {
 	if( chrif_connected != 1 )
 		ShowWarning("Connection to Char Server lost.\n\n");
 	chrif_connected = 0;
+#ifdef Pandas_Extended_Vending
+	vending_storage_disconnect();
+#endif
 
 	other_mapserver_count = 0; //Reset counter. We receive ALL maps from all map-servers on reconnect.
 	map_eraseallipport();

@@ -127,3 +127,37 @@ CALL UPDATE_PANDAS_SQL_DB_20261219('mob_db2');
 CALL UPDATE_PANDAS_SQL_DB_20261219('mob_db_re');
 CALL UPDATE_PANDAS_SQL_DB_20261219('mob_db2_re');
 DROP PROCEDURE UPDATE_PANDAS_SQL_DB_20261219;
+
+-- 多货币露店，可单独重复执行。停服备份后操作，自定义表名须同步替换本段所有 vendings。
+-- 旧版须按原服配置及新目录逐项核实，包含旧编号 0。旧服可能截断过道具编号，无法确认时保留原记录。
+-- 例：核实旧编号 674 对应新目录 3 的道具 674 后，执行以下语句，再单独重跑本段。
+-- UPDATE `vendings` SET `currency_id`=3, `currency_type`=3, `currency_item_id`=674 WHERE `extended_vending_item`=674;
+-- 金币、商城点数分别填类型 1、2，道具编号填 0。不要直接套用别服的占位编号。
+DROP PROCEDURE IF EXISTS UPDATE_PANDAS_VENDING;
+DELIMITER $$
+CREATE PROCEDURE UPDATE_PANDAS_VENDING()
+SQL SECURITY INVOKER
+BEGIN
+	IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='vendings' AND COLUMN_NAME='currency_id') THEN
+		ALTER TABLE `vendings` ADD COLUMN `currency_id` int unsigned NOT NULL DEFAULT 0;
+	END IF;
+	IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='vendings' AND COLUMN_NAME='currency_type') THEN
+		ALTER TABLE `vendings` ADD COLUMN `currency_type` tinyint unsigned NOT NULL DEFAULT 0;
+	END IF;
+	IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='vendings' AND COLUMN_NAME='currency_item_id') THEN
+		ALTER TABLE `vendings` ADD COLUMN `currency_item_id` int unsigned NOT NULL DEFAULT 0;
+	END IF;
+	IF EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='vendings' AND COLUMN_NAME='extended_vending_item') THEN
+		IF EXISTS (SELECT 1 FROM `vendings` WHERE COALESCE(`currency_id`,0)=0 OR COALESCE(`currency_type`,0) NOT IN (1,2,3)
+			OR `currency_item_id` IS NULL OR (`currency_type`=3) <> (`currency_item_id`>0)) THEN
+			SELECT `id`, `account_id`, `char_id`, `extended_vending_item`, `currency_id`, `currency_type`, `currency_item_id`
+				FROM `vendings` WHERE COALESCE(`currency_id`,0)=0 OR COALESCE(`currency_type`,0) NOT IN (1,2,3)
+					OR `currency_item_id` IS NULL OR (`currency_type`=3) <> (`currency_item_id`>0);
+			SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='旧露店币种待核实，请按原服配置填写三列快照后重新执行露店升级。';
+		END IF;
+		ALTER TABLE `vendings` CHANGE COLUMN `extended_vending_item` `legacy_vending_item` int unsigned NOT NULL DEFAULT 0;
+	END IF;
+END $$
+DELIMITER ;
+CALL UPDATE_PANDAS_VENDING();
+DROP PROCEDURE UPDATE_PANDAS_VENDING;

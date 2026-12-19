@@ -907,6 +907,11 @@ struct Battle_Config
 #ifdef Pandas_BattleConfig_Identify_Event_Mode
 	int32 identify_event_mode; // 0 为 Pandas 模式, 1 为 rAthena 模式
 #endif // Pandas_BattleConfig_Identify_Event_Mode
+
+#ifdef Pandas_Extended_Vending
+	int32 extended_vending_trade_info;
+	int32 extended_vending_report;
+#endif // Pandas_Extended_Vending
 	// PYHELP - BATTLECONFIG - INSERT POINT - <Section 2>
 
 #include <custom/battle_config_struct.inc>

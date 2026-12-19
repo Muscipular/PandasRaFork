@@ -2045,4 +2045,9 @@
 	parseable_packet( HEADER_CZ_MOVE_ITEM_TO_PERSONAL, sizeof( PACKET_CZ_MOVE_ITEM_TO_PERSONAL ), clif_parse_MoveFromKafraFav, 0 );
 #endif
 
+#ifdef Pandas_Extended_Vending
+	parseable_packet( HEADER_CZ_VEND_CATALOG_ACK, sizeof( PACKET_CZ_VEND_CATALOG_ACK ), clif_parse_VendCatalogAck, 0 );
+	parseable_packet( HEADER_CZ_VEND_SELECT, sizeof( PACKET_CZ_VEND_SELECT ), clif_parse_VendSelect, 0 );
+#endif
+
 #endif /* CLIF_PACKETDB_HPP */

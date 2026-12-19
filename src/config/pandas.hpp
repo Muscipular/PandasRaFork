@@ -809,6 +809,9 @@
 	// 解锁仓库以及背包的最大容量限制 [Sola丶小克]
 	#define Pandas_Unlock_Storage_Capacity_Limit
 
+	// 多货币露店使用 Caravan V2 封包，须同步客户端编译开关并升级主库
+	#define Pandas_Extended_Vending
+
 	// 是否扩展 e_job_types 枚举类型的可选值 [Sola丶小克]
 	#define Pandas_Update_NPC_Identity_Information
 
