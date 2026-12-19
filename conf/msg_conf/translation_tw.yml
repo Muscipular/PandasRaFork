@@ -4210,6 +4210,8 @@ Body:
   Translation: ""
 - Original: "buildin_successremovecards: Failed to add the item to player.\n"
   Translation: ""
+- Original: "buildin_summon: Invalid mob ID %[{PRIi64}].\n"
+  Translation: "buildin_summon: 魔物編號 %[{PRIi64}] 無效。\n"
 - Original: "buildin_summon: Invalid mob ID %d.\n"
   Translation: ""
 - Original: "buildin_traitstatusup2: Unknown trait type %d\n"

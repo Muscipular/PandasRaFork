@@ -1101,6 +1101,9 @@
 	// 修正部分除数为零可能导致的崩溃问题 [Sola丶小克]
 	#define Pandas_Crashfix_Divide_by_Zero
 
+	// 在 summon 生成魔物前校验完整编号, 避免截断后召唤其他魔物
+	#define Pandas_Crashfix_ScriptCommand_Summon
+
 	// 修正 getd/setd 变量名前后空白可能导致脚本崩溃的问题 [Sola丶小克]
 	#define Pandas_Crashfix_ScriptCommand_Getd_And_Setd
 

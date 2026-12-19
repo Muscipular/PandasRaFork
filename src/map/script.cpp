@@ -18027,7 +18027,18 @@ BUILDIN_FUNC(summon)
 		return SCRIPT_CMD_FAILURE;
 
 	str	=script_getstr(st,2);
+#ifdef Pandas_Crashfix_ScriptCommand_Summon
+	// spawn_data::id 为 int16, 必须在缩窄脚本参数之前检查范围.
+	const int64 mob_id = script_getnum64(st, 3);
+	if (mob_id <= 0 || mob_id > INT16_MAX || !mobdb_checkid(static_cast<int32>(mob_id))) {
+		ShowError("buildin_summon: Invalid mob ID %" PRIi64 ".\n", mob_id);
+		st->state = END;
+		return SCRIPT_CMD_FAILURE;
+	}
+	_class = static_cast<int32>(mob_id);
+#else
 	_class=script_getnum(st,3);
+#endif // Pandas_Crashfix_ScriptCommand_Summon
 	if( script_hasdata(st,4) )
 		timeout=script_getnum(st,4);
 	if( script_hasdata(st,5) ){
